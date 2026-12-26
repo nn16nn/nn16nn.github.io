@@ -20,7 +20,7 @@ html.dark .lg-lens.lg-on{background:rgba(255,255,255,.10)!important;box-shadow:i
 
 /* док */
 .dock .pill.lg-lens{height:40px}
-.dock .pill.lg-on{transform:scale(1.28,1.18);z-index:2}
+.dock .pill.lg-on{transform:scale(1.28,1.18);z-index:2;background:linear-gradient(180deg,rgba(236,255,160,.95),rgba(210,244,92,.5) 60%,rgba(210,244,92,.8))!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.35),0 8px 20px -6px rgba(210,244,92,.55)!important}
 .dock.lg-dragging button{transition:transform .25s var(--spring),opacity .15s}
 .dock.lg-dragging button.lg-under{transform:scale(1.18);opacity:1}
 .dock.lg-dragging button.lg-under svg.i{color:var(--lime)}
@@ -331,6 +331,148 @@ PAGES.stats = function(){
 };
 var rp0 = renderPage;
 renderPage = function(p){ rp0(p); if(p === 'stats') lgAfter(); };
+
+
+/* ========== 8) Операцияны сырғытқанда шыны белгі ========== */
+var css3 = `
+.swipe .under span{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:99px;
+  transform:scale(calc(.72 + var(--p,0) * .28));opacity:calc(.35 + var(--p,0) * .65);transition:transform .25s var(--spring),opacity .2s,background .2s,box-shadow .2s}
+.swipe .under span svg.i{width:16px;height:16px}
+.swipe[data-arm="1"] .under span{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.25));
+  box-shadow:inset 0 1px 1px #fff,inset 0 0 0 1px rgba(255,255,255,.6),0 6px 14px -6px rgba(0,0,0,.35);transform:scale(1.12)}
+.swipe.del[data-arm="1"] .under span.r{color:var(--neg)}
+.swipe.ed[data-arm="1"] .under span.l{color:var(--ink)}
+
+/* ========== 9) Домалайтын сандар ========== */
+.od-w{white-space:nowrap;display:inline!important;font-size:inherit!important;color:inherit!important;margin:0!important}
+.od{display:inline-block!important;height:1.2em;overflow:hidden;vertical-align:top;line-height:1.2em;font-size:inherit!important;color:inherit!important;margin:0!important;padding:0!important}
+.od i{display:block;font-style:normal;transition:transform .7s cubic-bezier(.2,.9,.25,1.08);will-change:transform}
+.od i b{display:block;height:1.2em;font-weight:inherit}
+
+/* ========== 10) Мақсат шеңбері (сұйық толқын) ========== */
+.lq{position:relative;width:54px!important;min-width:54px;max-width:54px;height:54px;padding:0!important;margin:0!important;border-radius:50%;background:var(--sf2);overflow:hidden;flex:none;
+  box-shadow:inset 0 0 0 2px var(--line),inset 0 2px 6px rgba(0,0,0,.08)}
+.lq svg{position:absolute;left:0;width:200%;height:100%;top:100%;transition:top 1.2s cubic-bezier(.2,.8,.2,1);animation:lqW 2.6s linear infinite}
+.lq svg path{fill:var(--lime)}
+.lq svg path+path{fill:var(--lime);opacity:.45}
+.lq b{position:absolute;inset:0;display:grid;place-items:center;font-size:12.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.lq::after{content:"";position:absolute;left:18%;top:12%;width:28%;height:18%;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(1px)}
+@keyframes lqW{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.lq.full svg path{fill:var(--pos)}
+.lg-goal-row{display:flex;align-items:center;gap:14px}.lg-goal-row>div:not(.lq){flex:1;min-width:0}
+.prog i{transition:width .9s cubic-bezier(.2,.8,.2,1)}
+
+/* ========== 11) Сақталғанда ✓ ========== */
+.btn.lg-ok{background:var(--lime)!important;color:var(--lime-ink)!important;pointer-events:none;animation:okPop .45s var(--spring)}
+.btn.lg-ok svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.btn.lg-ok svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw .35s .05s ease-out forwards}
+`;
+var st3 = document.createElement('style'); st3.textContent = css3; document.head.appendChild(st3);
+
+function lgSwipes(){
+  document.querySelectorAll('#ops-list .swipe').forEach(function(w){
+    if(w._lg) return; w._lg = 1;
+    var u = w.querySelector('.under'); if(u){ var l = u.querySelector('.l'), r = u.querySelector('.r');
+      if(l) l.innerHTML = ic('edit') + l.innerHTML; if(r) r.innerHTML = r.innerHTML + ic('trash'); }
+    var row = w.querySelector('.row'), armed = false;
+    row.addEventListener('touchmove', function(){
+      var m = /translateX\((-?[\d.]+)px/.exec(row.style.transform), dx = m ? +m[1] : 0, a = Math.abs(dx) > 90;
+      w.style.setProperty('--p', Math.min(1, Math.abs(dx) / 90).toFixed(3));
+      if(a !== armed){ armed = a; w.dataset.arm = a ? '1' : ''; if(a) buzzL(); }
+    }, { passive:true });
+    row.addEventListener('touchend', function(){ armed = false; setTimeout(function(){ w.dataset.arm = ''; w.style.setProperty('--p', 0); }, 200); });
+  });
+}
+
+var bs0 = bindSwipes; bindSwipes = function(){ bs0(); lgSwipes(); };
+var odPrev = {};
+function odom(el, from, to){
+  var a = String(from), b = String(to);
+  var pad = function(x, n){ while(x.length < n) x = ' ' + x; return x; };
+  if(a.replace(/\D/g, '').length !== b.replace(/\D/g, '').length) a = b.replace(/\d/g, '0');
+  a = pad(a, b.length);
+  var html = '', di = [];
+  for(var i = 0; i < b.length; i++){
+    var c = b[i];
+    if(/\d/.test(c)){
+      var f = /\d/.test(a[i]) ? +a[i] : 0;
+      html += '<span class="od"><i style="transform:translateY(' + (-f * 1.2) + 'em)">' + '0123456789'.split('').map(function(d){ return '<b>' + d + '</b>'; }).join('') + '</i></span>';
+      di.push(+c);
+    } else html += c === ' ' ? '&nbsp;' : esc(c);
+  }
+  el.innerHTML = '<span class="od-w">' + html + '</span>';
+  var cols = el.querySelectorAll('.od i');
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){
+    cols.forEach(function(col, k){ col.style.transitionDelay = (k * 25) + 'ms'; col.style.transform = 'translateY(' + (-di[k] * 1.2) + 'em)'; });
+  }); });
+  clearTimeout(el._odT); el._odT = setTimeout(function(){ if(el.isConnected && el.querySelector('.od')) el.textContent = to; }, 1100 + cols.length * 25);
+}
+function lgNums(p){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  var root = $('p-' + p); if(!root) return;
+  var els = root.querySelectorAll('.num, #lg-pc, #lg-lim'), n = 0;
+  els.forEach(function(el, i){
+    if(el.id === 'hero-net' || el.id === 'lg-big' || el.children.length || n > 40) return;
+    var txt = el.textContent, k = p + ':' + i;
+    if(!/\d/.test(txt)) return;
+    var prev = odPrev[k]; odPrev[k] = txt;
+    if(prev === undefined){ n++; odom(el, txt.replace(/\d/g, '0'), txt); }
+    else if(prev !== txt){ n++; odom(el, prev, txt); }
+  });
+}
+
+function lgGoals(){
+  var root = $('p-goals'); if(!root) return;
+  root.querySelectorAll('button.card').forEach(function(c){
+    var pr = c.querySelector('.prog i'); if(!pr || c._lq) return; c._lq = 1;
+    var pct = parseFloat(pr.style.width) || 0;
+    var head = document.createElement('div'); head.className = 'lg-goal-row';
+    var body = document.createElement('div'); while(c.firstChild) body.appendChild(c.firstChild);
+    var wave = '<svg viewBox="0 0 200 100" preserveAspectRatio="none"><path d="M0 8 Q25 0 50 8 T100 8 T150 8 T200 8 V100 H0Z"/><path d="M0 12 Q25 4 50 12 T100 12 T150 12 T200 12 V100 H0Z" transform="translate(-20 0)"/></svg>';
+    var lq = document.createElement('div'); lq.className = 'lq' + (pct >= 100 ? ' full' : ''); lq.innerHTML = wave + '<b>' + Math.round(pct) + '%</b>';
+    head.appendChild(lq); head.appendChild(body); c.appendChild(head);
+    var pctEl = body.querySelector('b.num'); if(pctEl && /%$/.test(pctEl.textContent)) pctEl.style.display = 'none';
+    pr.style.width = '0%';
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ pr.style.width = pct + '%'; lq.querySelector('svg').style.top = (100 - Math.max(6, pct)) + '%'; }); });
+  });
+}
+function lgProgs(p){
+  var root = $('p-' + p); if(!root || p === 'goals') return;
+  root.querySelectorAll('.prog i').forEach(function(pr){
+    var w = pr.style.width; if(!w || pr._an) return; pr._an = 1; pr.style.width = '0%';
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ pr.style.width = w; }); });
+  });
+}
+
+var rp1 = renderPage;
+renderPage = function(p){
+  rp1(p);
+  if(p === 'goals') lgGoals();
+  lgProgs(p);
+  lgNums(p);
+};
+
+var done0 = done, doneBusy = false;
+done = function(msg){
+  var b = lastBtn && lastBtn.isConnected && lastBtn.closest('#sheet') && lastBtn.classList.contains('btn') && !lastBtn.classList.contains('line') && !lastBtn.classList.contains('ok') ? lastBtn : null;
+  if(!b || doneBusy || matchMedia('(prefers-reduced-motion:reduce)').matches) return done0(msg);
+  doneBusy = true;
+  b.style.width = b.offsetWidth + 'px';
+  b.classList.add('lg-ok');
+  b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' + t('Сақталды');
+  try{ navigator.vibrate && navigator.vibrate([8, 30, 14]); }catch(_){}
+  setTimeout(function(){ doneBusy = false; done0(msg); }, 430);
+};
+var lastBtn = null;
+okThen = function(btn, fn){
+  if(!btn || matchMedia('(prefers-reduced-motion:reduce)').matches) return fn();
+  btn.style.width = btn.offsetWidth + 'px';
+  btn.classList.add('ok', 'lg-ok');
+  btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' + t('Сақталды');
+  try{ navigator.vibrate && navigator.vibrate([8, 30, 14]); }catch(_){}
+  setTimeout(fn, 400);
+};
+document.addEventListener('click', function(e){ lastBtn = e.target.closest && e.target.closest('button'); }, true);
 
 /* ========== 7) Жылдам ауысу: алдымен док қозғалады, бет келесі кадрда сызылады ========== */
 var showTok = 0;
