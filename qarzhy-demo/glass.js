@@ -1394,6 +1394,41 @@ function lgSemantic(p){
 }
 var dol0 = drawOpsList; drawOpsList = function(){ dol0.apply(this, arguments); lgSemantic('ops'); };
 
+
+/* ========== 22) «+» мәзірінің түстері, дауыспен бірден жазу ========== */
+var css14 = `
+.fan-b.fk-scan .fan-ic{background:var(--lime)!important;color:#141412!important}
+.fan-b.fk-voice .fan-ic{background:#141412!important;color:var(--lime)!important;box-shadow:0 0 0 2px var(--lime) inset}
+.fan-b.fk-import .fan-ic{background:var(--lime)!important;color:#141412!important}
+.fan-b.fk-scan .fan-ic svg.i,.fan-b.fk-import .fan-ic svg.i{color:#141412!important}
+.fan-b.fk-voice .fan-ic svg.i{color:var(--lime)!important}
+.row.lg-new{animation:lgNew 1.6s ease-out}
+@keyframes lgNew{0%{background:color-mix(in srgb,var(--lime) 55%,var(--sf))}100%{background:var(--sf)}}
+`;
+var st14 = document.createElement('style'); st14.textContent = css14; document.head.appendChild(st14);
+var vh0 = vHeard;
+vHeard = function(s){
+  s = (s || '').trim(); if(!s) return;
+  var r = vParse(s);
+  var lastAcc = acc(DB.pref.acc) ? DB.pref.acc : (assets()[0] || {}).id;
+  var from = r.acc || lastAcc, to = r.to;
+  if(r.type === 'tr' && (!to || to === from)){ var o = assets().filter(function(a){ return a.id !== from; })[0]; to = o ? o.id : null; }
+  if(!(r.amt > 0) || !from || (r.type === 'tr' && !to)) return vh0(s);
+  V.listening = false; V.heard = s;
+  var x = { id:newId(), type:r.type, cat:r.type === 'tr' ? 'Аударым' : (CATS[r.type].indexOf(r.cat) >= 0 ? r.cat : 'Басқа'), amt:Math.abs(r.amt), date:todayISO(),
+    note:r.type === 'tr' ? '' : (r.note || '').replace(/\s*(kaspi|каспи\w*|freedom|фридом\w*|halyk|халык\w*|халық\w*|gold|голд)\s*/gi, ' ').trim().replace(/^./, function(c){ return c.toUpperCase(); }), acc:from, loan:null, to:r.type === 'tr' ? to : null };
+  var fa = acc(from), ta = to && acc(to); if((fa && fa.cur && fa.cur !== BASE()) || (ta && ta.cur && ta.cur !== BASE())) return vh0(s);
+  DB.tx.push(x); applyTx(x, 1);
+  save(); closeSheet(true); render();
+  try{ navigator.vibrate && navigator.vibrate([8, 30, 14]); }catch(_){}
+  setTimeout(function(){ var row = document.querySelector('.page.on .row[data-id="' + x.id + '"]'); if(row) row.classList.add('lg-new'); }, 450);
+  var lab = x.type === 'in' ? t('Кіріс') : x.type === 'tr' ? t('Аударым') : t('Шығын');
+  toast('✓ ' + lab + ' ' + money(x.amt).replace(/ /g, '\u00A0') + (x.type !== 'tr' ? ' · ' + t(x.cat) : ''), function(){
+    var y = txOf(x.id); if(!y) return; applyTx(y, -1); DB.tx = DB.tx.filter(function(z){ return z.id !== x.id; }); save(); render();
+  });
+};
+I18N['Кіріс қосылды'] = I18N['Кіріс қосылды'] || ['Доход добавлен','Income added']; I18N['Шығын қосылды'] = I18N['Шығын қосылды'] || ['Расход добавлен','Expense added']; I18N['Аударым қосылды'] = I18N['Аударым қосылды'] || ['Перевод добавлен','Transfer added'];
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);
