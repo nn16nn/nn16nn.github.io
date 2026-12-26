@@ -600,9 +600,9 @@ PAGES.ops = function(){
     '<button class="ibtn" onclick="exportOpsXlsx()" aria-label="Excel">' + ic('download') + '</button>');
   h += '<label class="search">' + ic('search') + '<input id="ops-q" type="search" placeholder="' + t('Іздеу: атау, санат, сома') + '" value="' + esc(opsF.q) + '" oninput="opsF.q=this.value;drawOpsList()"></label>';
   h += '<div class="chips">' + [['all', 'Барлығы'], ['out', 'Шығын'], ['in', 'Кіріс'], ['tr', 'Аударым']].map(function(x){
-    return '<button class="chip ' + (opsF.type === x[0] ? 'on' : '') + '" onclick="opsF.type=\'' + x[0] + '\';render()">' + t(x[1]) + '</button>';
+    return '<button class="chip tk-' + x[0] + ' ' + (opsF.type === x[0] ? 'on' : '') + '" onclick="opsF.type=\'' + x[0] + '\';render()">' + (x[0] !== 'all' ? '<i class="cd"></i>' : '') + t(x[1]) + '</button>';
   }).join('') +
-  '<select class="chip" style="border:0;padding-right:14px" onchange="opsF.acc=this.value;drawOpsList()"><option value="">' + t('Барлық шот') + '</option>' +
+  '<select class="chip tk-acc' + (opsF.acc ? ' on' : '') + '" style="border:0;padding-right:14px" onchange="opsF.acc=this.value;this.classList.toggle(\'on\',!!this.value);drawOpsList()"><option value="">' + t('Барлық шот') + '</option>' +
     DB.accounts.map(function(a){ return '<option value="' + a.id + '"' + (opsF.acc === a.id ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select></div>';
   if(opsF.cat || opsF.mon || opsF.day){
     h += '<div class="chips" style="margin-top:8px"><button class="chip on" onclick="opsF.cat=\'\';opsF.mon=\'\';opsF.day=\'\';render()">' +
@@ -615,7 +615,7 @@ PAGES.ops = function(){
 function opsFiltered(){
   var q = opsF.q.trim().toLowerCase();
   return sortTx(DB.tx.filter(function(x){
-    if(opsF.type !== 'all' && x.type !== opsF.type) return false;
+    if(opsF.type !== 'all'){ var isTr = x.type === 'tr' || (x.type === 'out' && /^Аударым/.test(x.cat || '')); if(opsF.type === 'tr' ? !isTr : x.type !== opsF.type) return false; }
     if(opsF.acc && x.acc !== opsF.acc && x.to !== opsF.acc && x.loan !== opsF.acc) return false;
     if(opsF.cat && x.cat !== opsF.cat) return false;
     if(opsF.mon && (x.date || '').slice(0, 7) !== opsF.mon) return false;

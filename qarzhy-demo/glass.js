@@ -994,6 +994,21 @@ document.addEventListener('touchend', function(){
 }, { passive:true });
 document.addEventListener('touchcancel', function(){ if(ps && ps.el){ ps.el.classList.remove('lg-pdrag'); ps.el.style.transform = ''; ps.el.style.opacity = ''; } ps = null; edge.style.opacity = 0; }, { passive:true });
 
+
+/* ========== 18) Операция сүзгілерінің түстері ========== */
+var css10 = `
+.chip .cd{width:8px;height:8px;border-radius:50%;flex:none}
+.chip.tk-out .cd{background:var(--neg)}.chip.tk-in .cd{background:var(--pos)}.chip.tk-tr .cd{background:var(--lilac)}
+.chip.tk-all.on{background:var(--ink);color:var(--bg)}
+.chip.tk-out.on{background:var(--neg);color:#fff}.chip.tk-out.on .cd{background:#fff}
+.chip.tk-in.on{background:var(--pos);color:#fff}.chip.tk-in.on .cd{background:#fff}
+.chip.tk-tr.on{background:var(--lilac);color:#141412}.chip.tk-tr.on .cd{background:#141412}
+select.chip.tk-acc{background-color:var(--sf);color:var(--ink);box-shadow:var(--sh)}
+select.chip.tk-acc.on{background-color:var(--lime);color:#141412}
+html.dark .chip.tk-out.on{background:#E0533B}html.dark .chip.tk-in.on{background:#2FA36E}
+`;
+var st10 = document.createElement('style'); st10.textContent = css10; document.head.appendChild(st10);
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);
