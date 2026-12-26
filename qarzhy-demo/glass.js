@@ -370,7 +370,7 @@ function lgPanel(old){
 function lgSpentMonth(){ var a = lgAnchor(), k = a.getFullYear() + '-' + String(a.getMonth() + 1).padStart(2, '0'), sp = 0; DB.tx.forEach(function(x){ if(x.type === 'out' && x.date && x.date.slice(0, 7) === k) sp += Math.abs(x.amt); }); return sp; }
 var ARC = Math.PI * 86;
 function lgGauge(sp, lim){
-  var f = Math.min(1, sp / lim), over = sp > lim, col = over ? 'var(--neg)' : f >= .8 ? 'var(--lilac)' : 'var(--lime)';
+  var f = Math.min(1, sp / lim), over = sp > lim, col = over ? 'var(--neg)' : f >= .8 ? 'var(--warn)' : 'var(--lime)';
   return { dash:(f * ARC).toFixed(1) + ' ' + ARC.toFixed(1), col:col, over:over };
 }
 function lgLimit(){
@@ -559,9 +559,10 @@ var css4 = `
 .lg-today .ci{background:#141412!important;color:var(--lime)!important}
 .lg-today .ci svg.i{color:var(--lime)!important}
 .lg-today .prog{position:relative;height:8px;overflow:visible;background:var(--sf2)}
-.lg-today .prog i{background:var(--ink)!important;border-radius:9px}
-html.dark .lg-today .prog i{background:var(--lime)!important}
-.lg-today .prog .pace{position:absolute;top:-4px;width:3px;height:16px;border-radius:3px;background:var(--lilac);box-shadow:0 0 0 2px var(--sf);margin-left:-1.5px}
+.lg-today .prog i:not(.pace){background:var(--ink)!important;border-radius:9px}
+html.dark .lg-today .prog i:not(.pace){background:var(--neg)!important}
+html.dark .lg-today .prog .pace{background:#F1EEE6}
+.lg-today .prog .pace{position:absolute;top:-4px;width:3px;height:16px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--sf);margin-left:-1.5px}
 .lg-today .lgt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .lg-today .lgt em{font-style:normal;font-size:12px;color:var(--lilac-ink);font-weight:600;white-space:nowrap}
 .lg-today .lgk{display:flex;gap:14px;margin-top:8px;font-size:11.5px;color:var(--mute)}
@@ -585,7 +586,7 @@ function lgHome(){
       var fi = pr.querySelector('i'); if(fi && parseFloat(fi.style.width) === 0) fi.style.display = 'none';
       var pc = document.createElement('i'); pc.className = 'pace'; pc.style.left = ((now.getDate() - .5) / dim * 100).toFixed(1) + '%'; pr.appendChild(pc);
       var k = document.createElement('div'); k.className = 'lgk';
-      k.innerHTML = '<span><i style="background:var(--ink)"></i>' + t('жұмсалды') + '</span><span><i style="background:var(--lilac)"></i>' + t('бүгінгі жоспар') + '</span>';
+      k.innerHTML = '<span><i style="background:var(--neg)"></i>' + t('жұмсалды') + '</span><span><i style="background:var(--ink)"></i>' + t('бүгінгі жоспар') + '</span>';
       pr.parentNode.appendChild(k);
     }
   });
@@ -664,14 +665,14 @@ I18N['Лимит қойылмаған'] = ['Лимит не задан','No limi
 var css6 = `
 .lg-today{transition:background .7s ease}
 .lg-today .ci svg.i{transition:color .5s}
-.lg-today .prog i{transition:width .9s cubic-bezier(.2,.8,.2,1),background .5s}
-.lg-today.lgs-fast{background:color-mix(in srgb,var(--lilac) 16%,var(--sf))}
-.lg-today.lgs-fast .ci svg.i{color:var(--lilac)!important}
-.lg-today.lgs-fast .prog i{background:var(--lilac)!important}
-.lg-today.lgs-fast .lgt em{color:var(--lilac-ink)}
+.lg-today .prog i:not(.pace){transition:width .9s cubic-bezier(.2,.8,.2,1),background .5s}
+.lg-today.lgs-fast{background:color-mix(in srgb,var(--warn) 12%,var(--sf))}
+.lg-today.lgs-fast .ci svg.i{color:#F2B53A!important}
+.lg-today.lgs-fast .prog i:not(.pace){background:var(--neg)!important}
+.lg-today.lgs-fast .lgt em{color:var(--warn)}
 .lg-today.lgs-over{background:color-mix(in srgb,var(--neg) 10%,var(--sf))}
 .lg-today.lgs-over .ci svg.i{color:#FF8A73!important}
-.lg-today.lgs-over .prog i{background:var(--neg)!important}
+.lg-today.lgs-over .prog i:not(.pace){background:var(--neg)!important}
 .lg-today.lgs-over .lgt em,.lg-today.lgs-over b.num{color:var(--neg)}
 .lg-today.lgs-ok .lgt em{color:var(--mute)}
 
@@ -1346,6 +1347,40 @@ document.addEventListener('pointerdown', function(e){
   kpCommit(); kpHide();
 }, true);
 
+
+/* ========== 21) Мағыналық түстер: шығынға қатысты — қызыл, кіріс — жасыл, аударым — көкшіл ========== */
+var css13 = `
+.hc.l1{background:color-mix(in srgb,var(--neg) 16%,var(--sf2));color:var(--ink)}
+.hc.l2{background:color-mix(in srgb,var(--neg) 34%,var(--sf2));color:var(--ink)}
+.hc.l3{background:color-mix(in srgb,var(--neg) 62%,var(--sf2));color:#fff}
+.hc.l4,html.dark .hc.l4{background:var(--neg);color:#fff}
+.ins-ic,.ins-ic[style]{background:var(--lime)!important;color:#141412!important}
+.ins-ic svg.i{color:#141412!important}
+.hero .cell .lg-v-in{color:#4FD08F}.hero .cell .lg-v-out{color:#FF8A73}
+html.dark .hero .cell .lg-v-in{color:#0E6E45}html.dark .hero .cell .lg-v-out{color:#B8321C}
+.lg-today .prog i:not(.pace){background:var(--neg)!important}
+.lg-today.lgs-fast .prog i:not(.pace){background:var(--neg)!important}
+.lgx .gbars i b{background:rgba(255,107,82,.5)}
+.lgx .gbars i.mx b{background:#FF6B52}
+.lgx .gbars i em{color:#FF8A73}
+.lgx .gax i.now{color:#FF8A73}
+.lgx .gavg{border-top-color:rgba(255,255,255,.45)}.lgx .gavg span{color:#C9C6BE}
+.lgx .dl.lo{background:rgba(79,208,143,.14);color:#4FD08F}
+.lgx .dl.hi{background:rgba(255,107,82,.15);color:#FF8A73}
+.lgx .seg .thumb,.lgx .seg .thumb.lg-on{background:#FF6B52!important}
+.lgx .seg.has-thumb button.on,.lgx .seg button.on{color:#fff}
+.lgx .empty button{color:#FF8A73}
+.day .num.lg-dn{color:var(--neg)}.day .num.lg-up{color:var(--pos)}
+`;
+var st13 = document.createElement('style'); st13.textContent = css13; document.head.appendChild(st13);
+function lgSemantic(p){
+  var r = $('p-' + p); if(!r) return;
+  if(p === 'home'){ var c = r.querySelectorAll('.hero .hrow .cell b'); if(c[0]) c[0].classList.add('lg-v-in'); if(c[1]) c[1].classList.add('lg-v-out'); }
+  if(p === 'stats'){ r.querySelectorAll('.stat3 > div').forEach(function(d){ var sp = d.querySelector('span'), b = d.querySelector('b'); if(sp && b && sp.textContent === t('Айлық орташа шығын')) b.classList.add('neg'); }); }
+  if(p === 'ops' || p === 'home'){ r.querySelectorAll('.day .num').forEach(function(n){ var tx = n.textContent.trim(); n.classList.toggle('lg-dn', /^[−-]/.test(tx)); n.classList.toggle('lg-up', /^\+/.test(tx)); }); }
+}
+var dol0 = drawOpsList; drawOpsList = function(){ dol0.apply(this, arguments); lgSemantic('ops'); };
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);
@@ -1354,6 +1389,7 @@ renderPage = function(p){
   if(p === 'stats') lgDonut();
   if(p === 'goals' && lgGoalFx){ clearTimeout(window._gcT); window._gcT = setTimeout(lgGoalCoin, 80); }
   lgTidy(p);
+  lgSemantic(p);
   if(p === 'accounts'){ lgPenAfter(); warmPDF(); }
   if(p === 'pension') warmPDF();
   lgProgs(p);
