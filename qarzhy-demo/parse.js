@@ -504,7 +504,7 @@ function parseReceipt(text){
 
 /* ---- ЕНПФ үзіндісі (ескі нұсқадан) ---- */
 var PN_KIND = { nb: 'ОПВ · Ұлттық банк', uip: 'ОПВ · ИПБ', opvr: 'ОПВР · жұмыс беруші' };
-var PN_NUM = '\\d{1,3}(?: \\d{3})*\\.\\d{2}';
+var PN_NUM = '-?\\d{1,3}(?: \\d{3})*\\.\\d{2}';
 function pnNum(s){ return parseFloat(String(s).replace(/\s/g, '')); }
 function isENPF(lines){
   var h = lines.slice(0, 80).join(' ');
@@ -539,7 +539,7 @@ function parseENPF(lines){
   lines.forEach(function(l, i){ if(/^Выписка с /.test(l)) secs.push(i); });
   var head = secs.length ? secs[0] : lines.length;
   /* жалпы ақпарат (бірінші бет) */
-  var summ = {};
+  var summ = {}, sumN = {};
   for(i = 0; i < head; i++){
     var l2 = lines[i];
     var am = l2.match(new RegExp('^(\\d{18,24}) (\\d{2}\\.\\d{2}\\.\\d{4}) (' + PN_NUM + ')$'));
@@ -547,7 +547,7 @@ function parseENPF(lines){
       var ctx = (lines[i + 1] || ''), ctx2 = (lines[i - 1] || '');
       var k = /ОПВР|Условный/.test(ctx) ? 'opvr' : /УИП/.test(ctx) ? 'uip' : /НБ РК/.test(ctx) ? 'nb'
             : /ЖМЗЖ|ОПВР/.test(ctx2) ? 'opvr' : /ИПБ/.test(ctx2) ? 'uip' : 'nb';
-      summ[k] = { open: isoD(am[2]), bal: pnNum(am[3]) };
+      summ[k] = { open: isoD(am[2]), bal: pnNum(am[3]) }; sumN[am[1]] = summ[k];
     }
     if(/Порог минимальной достаточности/.test(l2) && R.thr === null) R.thr = near(i, [-1, 1, -2, 2]);
     if(/доступные для\s*$|ЕПВ в целях/.test(l2) && R.epv === null) R.epv = near(i, [-1, -2, 1, 2]);
@@ -560,6 +560,7 @@ function parseENPF(lines){
     var kind = /условного пенсионного|\(УПС\)/.test(hd) ? 'opvr' : /субсчета|УИП/.test(hd) ? 'uip' : 'nb';
     var acc = { k: kind, name: PN_KIND[kind], open: summ[kind] ? summ[kind].open : null, bal: summ[kind] ? summ[kind].bal : 0,
                 inc: 0, inSum: 0, outSum: 0, y: null, ya: null, ia: null, hist: [] };
+    for(var qn = s; qn < Math.min(end, s + 14); qn++){ var nm = (lines[qn] || '').match(/^(\d{18,24})(?: |$)/); if(nm && sumN[nm[1]]){ acc.open = sumN[nm[1]].open; acc.bal = sumN[nm[1]].bal; break; } }
     if(kind === 'uip'){
       var mn = hd.match(/УИП\s+(?:АО\s+)?(.+?),?\s+за период/);
       if(mn) acc.name = 'ОПВ · ' + mn[1].replace(/["“”«»]/g, '').replace(/\s+/g, ' ').trim();
@@ -570,7 +571,7 @@ function parseENPF(lines){
       if(m){
         var ctx = [lines[r - 1] || '', m[4], lines[r + 1] || ''].join(' ');
         var amt = pnNum(m[5]);
-        var t = /Перевод|аударым/i.test(ctx) ? (kind === 'uip' ? 'tin' : 'tout')
+        var tp = /Перевод|аударым/i.test(ctx) ? (kind === 'uip' ? 'tin' : 'tout')
               : /ЕПВ|БЗТ|выплат|Изъят|Возврат/i.test(ctx) ? 'out'
               : /Пеня|Өсімпұл/i.test(ctx) ? 'p' : 'c';
         var per = null;
@@ -592,11 +593,11 @@ function parseENPF(lines){
         }
         en = en.replace(/^OV-[^\/]*\/\d+\//, '').replace(/\(\d{2}\.\d{4}\)/, '').replace(/\s+/g, ' ').trim();
         if(iin && bin === iin){ en = 'Өзіңіз'; qy = 9; }
-        if((t === 'c' || t === 'p') && en){
+        if((tp === 'c' || tp === 'p') && en){
           var oq = empQ[bin] || 0;
           if(!R.emps[bin] || qy > oq || (qy === oq && R.emps[bin].length < en.length)){ R.emps[bin] = en; empQ[bin] = qy; }
         }
-        R.rows.push({ d: m[3] + '-' + m[2] + '-' + m[1], a: amt, k: kind, per: per, t: t, b: (t === 'c' || t === 'p') ? bin : null });
+        R.rows.push({ d: m[3] + '-' + m[2] + '-' + m[1], a: amt, k: kind, per: per, t: tp, b: (tp === 'c' || tp === 'p') ? bin : null });
         continue;
       }
       if(/^Инвестиционный доход за период/.test(L)){ var v = near(r, [-1, -2, 1]); if(v !== null) acc.inc = v; }

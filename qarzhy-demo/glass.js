@@ -797,6 +797,77 @@ function lgHero(){
   h.addEventListener('click', function(e){ if(h._skip){ e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
+
+/* ========== 16) «Менің қаржым» ішінде Зейнетақы бөлімі ========== */
+var css7 = `
+.lg-pen .bank{background:#141412;color:var(--lime)}
+.lg-pen .bank svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lg-pen .bank.emp{background:var(--sf2);color:var(--ink)}
+html.dark .lg-pen .bank{background:#0A0A09;box-shadow:inset 0 0 0 1px #2A2A26}
+.lg-pen .mid span em{font-style:normal;font-weight:600}
+.lg-pen .mid span em.up{color:var(--pos)}.lg-pen .mid span em.dn{color:var(--neg)}
+.lg-pen .amt small.gr{color:var(--pos)}.lg-pen .amt small.rd{color:var(--neg)}
+.lg-pen-sum{padding:14px 14px 12px;border-top:1px solid var(--line)}
+.lg-pen-sum .r1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.lg-pen-sum .r1 span{font-size:13px;color:var(--mute)}
+.lg-pen-sum .r1 b{font-size:19px;font-weight:700;letter-spacing:-.02em}
+.lg-pen-sum .thr{height:6px;border-radius:9px;background:var(--sf2);margin-top:10px;overflow:hidden}
+.lg-pen-sum .thr i{display:block;height:100%;border-radius:9px;background:var(--ink);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+html.dark .lg-pen-sum .thr i{background:var(--lime)}
+.lg-pen-sum .r2{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px;gap:8px}
+.lg-pen-sum .r2 b{color:var(--ink);font-weight:600}
+.lg-pen-net{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--line);width:100%;text-align:left}
+.lg-pen-net span{font-size:13.5px}
+.lg-pen-net small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+`;
+var st7 = document.createElement('style'); st7.textContent = css7; document.head.appendChild(st7);
+var PEN_IC = { lock:'<svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
+  bld:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16M6 20.5V9l6-4.5 6 4.5v11.5M10 20.5v-5h4v5"/></svg>' };
+function penName(a){
+  if(a.k === 'opvr') return t('Жұмыс беруші (ЖМЗЖ)');
+  if(a.k === 'nb') return t('Ұлттық банк');
+  return String(a.name || '').replace(/^ОПВ\s*·\s*/, '').replace(/\s*\((консервативный|умеренный|агрессивный)\)\s*/i, '').trim();
+}
+function penRisk(a){ var m = String(a.name || '').match(/\((консервативный|умеренный|агрессивный)\)/i); return m ? ({ 'консервативный':t('консервативті'), 'умеренный':t('орташа'), 'агрессивный':t('агрессивті') })[m[1].toLowerCase()] : ''; }
+accountsExtra = function(){
+  var p = DB.pension;
+  var h = '<div class="sec">' + t('Зейнетақы') + '<button class="more" onclick="pensionFile()">' + ic('upload') + t(p && p.bal ? 'Жаңарту' : 'Жүктеу') + '</button></div>';
+  if(!p || !p.bal){
+    return h + '<button class="card empty" style="width:100%;margin-top:0" onclick="pensionFile()">' + t('ЕНПФ үзіндісін (PDF) жүктеңіз — жинағыңыз осында шығады.') + '</button>';
+  }
+  var accs = (p.accs || []).slice().sort(function(a, b){ var o = { uip:0, nb:1, opvr:2 }; return (o[a.k] - o[b.k]) || (b.bal - a.bal); });
+  h += '<div class="list lg-pen">' + accs.map(function(a){
+    var y = a.hist && a.hist.length ? a.hist[a.hist.length - 1] : null, sub = [];
+    var rk = penRisk(a); if(rk) sub.push(rk);
+    if(y && y.y !== null) sub.push(t('биыл') + ' <em class="' + (y.i !== null && y.y < y.i ? 'dn' : 'up') + '">' + (y.y > 0 ? '+' : '') + String(y.y).replace('.', ',') + '%</em>');
+    if(a.k === 'opvr') sub.push(t('мұраға қалмайды'));
+    var inc = a.inc ? '<small class="' + (a.inc < 0 ? 'rd' : 'gr') + '">' + (a.inc > 0 ? '+' : '−') + moneyShort(Math.abs(a.inc)) + '</small>' : '';
+    return '<button class="row" onclick="go(\'pension\')"><span class="bank' + (a.k === 'opvr' ? ' emp' : '') + '">' + (a.k === 'opvr' ? PEN_IC.bld : PEN_IC.lock) + '</span>' +
+      '<span class="mid"><b>' + esc(penName(a)) + '</b><span>' + sub.join(' · ') + '</span></span><span class="amt num">' + money(a.bal) + inc + '</span></button>';
+  }).join('');
+  var own = p.opv || p.bal, thr = p.thr || 0, pc = thr ? Math.min(100, own / thr * 100) : 0;
+  h += '<div class="lg-pen-sum"><div class="r1"><span>' + t('Өз жинағыңыз') + ' · ' + fullDate(p.asOf) + '</span><b class="num">' + money(own) + '</b></div>' +
+    (thr ? '<div class="thr"><i style="width:0" data-w="' + pc.toFixed(1) + '"></i></div><div class="r2"><span>' + t('Ерте алу шегі') + ' <b>' + moneyShort(thr) + '</b></span><span>' +
+      (own >= thr ? t('Алуға болады') + ' <b>' + moneyShort(p.epv || own - thr) + '</b>' : t('Жетпейді') + ' <b>' + moneyShort(thr - own) + '</b>') + '</span></div>' : '') + '</div>';
+  h += '<button class="lg-pen-net toggle" onclick="DB.pref.penNet=!DB.pref.penNet;save();render()"><span>' + t('Таза капиталға қосу') + '<small>' + t('Зейнетақыны негізгі капиталдағы сомаға қосады') + '</small></span><i class="sw' + (DB.pref.penNet ? ' on' : '') + '"></i></button>';
+  return h + '</div>';
+};
+var tot0 = totals;
+totals = function(){
+  var r = tot0();
+  if(DB.pref && DB.pref.penNet && DB.pension && DB.pension.bal){ var o = DB.pension.opv || DB.pension.bal; r.pension = o; r.net += o; }
+  return r;
+};
+function lgPenAfter(){ var i = document.querySelector('#p-accounts .lg-pen-sum .thr i'); if(i) requestAnimationFrame(function(){ requestAnimationFrame(function(){ i.style.width = i.dataset.w + '%'; }); }); }
+(function(){
+  var T = { 'Зейнетақы':['Пенсия','Pension'], 'Жаңарту':['Обновить','Update'], 'Жұмыс беруші (ЖМЗЖ)':['Работодатель (ОПВР)','Employer (OPVR)'], 'Ұлттық банк':['Нацбанк','National Bank'],
+    'консервативті':['консервативный','conservative'], 'агрессивті':['агрессивный','aggressive'], 'мұраға қалмайды':['не наследуется','not inherited'],
+    'Өз жинағыңыз':['Ваши накопления','Your savings'], 'Ерте алу шегі':['Порог досрочного снятия','Early withdrawal threshold'], 'Алуға болады':['Можно снять','Available'],
+    'Жетпейді':['Не хватает','Short by'], 'Таза капиталға қосу':['Учитывать в капитале','Count in net worth'], 'Зейнетақыны негізгі капиталдағы сомаға қосады':['Добавляет пенсию к сумме капитала','Adds pension to net worth'],
+    'ЕНПФ үзіндісін (PDF) жүктеңіз — жинағыңыз осында шығады.':['Загрузите выписку ЕНПФ (PDF) — накопления появятся здесь.','Upload your ENPF statement (PDF) to see savings here.'] };
+  Object.keys(T).forEach(function(k){ if(!I18N[k]) I18N[k] = T[k]; });
+})();
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);
@@ -805,6 +876,7 @@ renderPage = function(p){
   if(p === 'stats') lgDonut();
   if(p === 'goals' && lgGoalFx){ clearTimeout(window._gcT); window._gcT = setTimeout(lgGoalCoin, 80); }
   lgTidy(p);
+  if(p === 'accounts') lgPenAfter();
   lgProgs(p);
   lgNums(p);
 };
