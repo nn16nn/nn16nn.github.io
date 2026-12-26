@@ -1009,6 +1009,31 @@ html.dark .chip.tk-out.on{background:#E0533B}html.dark .chip.tk-in.on{background
 `;
 var st10 = document.createElement('style'); st10.textContent = css10; document.head.appendChild(st10);
 
+
+/* ========== 19) Qarzhy түс жүйесі: шығын — қызыл, кіріс — жасыл, аударым — көкшіл ========== */
+var css11 = `
+:root{--tr:#6B5FD8}html.dark{--tr:#B6ADF5}
+.trc{color:var(--tr)!important}
+.tyseg:has(.ty-out.on) .thumb{background:var(--neg)!important}
+.tyseg:has(.ty-in.on) .thumb{background:var(--pos)!important}
+.tyseg:has(.ty-tr.on) .thumb{background:var(--lilac)!important}
+.tyseg.has-thumb button.on.ty-out,.tyseg.has-thumb button.on.ty-in{color:#fff!important}
+.tyseg.has-thumb button.on.ty-tr{color:#141412!important}
+.tyseg:not(.has-thumb) button.on.ty-out{background:var(--neg);color:#fff}
+.tyseg:not(.has-thumb) button.on.ty-in{background:var(--pos);color:#fff}
+.tyseg:not(.has-thumb) button.on.ty-tr{background:var(--lilac);color:#141412}
+#sheet-body:has(.tyseg .ty-out.on) .amtbox input{color:var(--neg)}
+#sheet-body:has(.tyseg .ty-in.on) .amtbox input{color:var(--pos)}
+#sheet-body:has(.tyseg .ty-tr.on) .amtbox input{color:var(--tr)}
+.fan-b.fk-out .fan-ic{background:var(--neg)!important;color:#fff!important}
+.fan-b.fk-in .fan-ic{background:var(--pos)!important;color:#fff!important}
+.fan-b.fk-tr .fan-ic{background:var(--lilac)!important;color:#141412!important}
+.fan-b.fk-out .fan-ic svg.i,.fan-b.fk-in .fan-ic svg.i{color:#fff!important}
+.fan-b.fk-tr .fan-ic svg.i{color:#141412!important}
+`;
+var st11 = document.createElement('style'); st11.textContent = css11; document.head.appendChild(st11);
+if(typeof CAT_META !== 'undefined'){ ['Аударымдар', 'Аударым'].forEach(function(k){ if(CAT_META[k]) CAT_META[k] = [CAT_META[k][0], '#8C82EE']; }); }
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);

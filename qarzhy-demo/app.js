@@ -386,7 +386,7 @@ function toggleFan(force){
   if(on){
     f.innerHTML = '<div class="fan-veil" onclick="toggleFan(false)"></div>' + FAN.map(function(x, i){
       var a = (-160 + i * (140 / (FAN.length - 1))) * Math.PI / 180;
-      return '<button class="fan-b" style="--i:' + i + ';--x:' + (Math.cos(a) * 118).toFixed(1) + 'px;--y:' + (Math.sin(a) * 118).toFixed(1) + 'px" onclick="fanGo(\'' + x[0] + '\')"><span class="fan-ic">' + ic(x[1]) + '</span><span class="fan-t">' + t(x[2]) + '</span></button>';
+      return '<button class="fan-b fk-' + x[0] + '" style="--i:' + i + ';--x:' + (Math.cos(a) * 118).toFixed(1) + 'px;--y:' + (Math.sin(a) * 118).toFixed(1) + 'px" onclick="fanGo(\'' + x[0] + '\')"><span class="fan-ic">' + ic(x[1]) + '</span><span class="fan-t">' + t(x[2]) + '</span></button>';
     }).join('');
     f.classList.add('on'); buzz();
     history.pushState({ fan: 1 }, '', location.hash);
@@ -554,10 +554,11 @@ function txRow(x){
     title = t('Аударым'); subt = (a ? esc(a.name) : '—') + ' → ' + (to ? esc(to.name) : '—');
     amt = x.amt2 > 0 && to && a && (a.cur || BASE()) !== (to.cur || BASE()) ? nf(x.amtFrom || x.amt, true) + '\u00A0' + curSym(a) + ' → ' + nf(x.amt2, true) + '\u00A0' + curSym(to) : nf(x.amt) + '\u00A0' + S();
     if(x.amt2 > 0) title = t('Айырбас');
+    cls = 'trc';
   } else {
     title = x.note ? esc(x.note) : esc(t(x.cat));
     subt = (x.note ? esc(t(x.cat)) + ' · ' : '') + (a ? esc(a.name) : t('Шотсыз'));
-    cls = x.type === 'in' ? 'pos' : x.type === 'out' ? 'neg' : ''; amt = signed(x.amt, x.type);
+    cls = x.type === 'in' ? 'pos' : x.type === 'out' ? (/^Аударым/.test(x.cat || '') ? 'trc' : 'neg') : ''; amt = signed(x.amt, x.type);
   }
   return '<button class="row' + (x.id === flashId ? ' flash' : '') + '" data-id="' + x.id + '" onclick="viewTx(\'' + x.id + '\')">' + catIc(x.type === 'tr' ? 'Аударым' : x.cat) +
     '<span class="mid"><b>' + title + '</b><span>' + subt + '</span></span><span class="amt num ' + cls + '">' + amt + '</span></button>';
@@ -683,7 +684,7 @@ function openTx(type, editId){
 function drawTxSheet(){
   var types = [['out', 'Шығын'], ['in', 'Кіріс'], ['tr', 'Аударым']];
   var h = sheetHead(F.id ? t('Өзгерту') : t('Жаңа операция'));
-  h += '<div class="seg">' + types.map(function(x){ return '<button class="' + (F.type === x[0] ? 'on' : '') + '" onclick="txType(\'' + x[0] + '\')">' + t(x[1]) + '</button>'; }).join('') + '</div>';
+  h += '<div class="seg tyseg">' + types.map(function(x){ return '<button class="ty-' + x[0] + ' ' + (F.type === x[0] ? 'on' : '') + '" onclick="txType(\'' + x[0] + '\')">' + t(x[1]) + '</button>'; }).join('') + '</div>';
   h += '<div class="amtbox"><input id="f-amt" inputmode="decimal" placeholder="0" value="' + (F.amt || '') + '" oninput="F.amt=this.value;fitAmt(this);if(window.fxHint){fxHint();splitHint()}" style="width:' + amtW(F.amt) + '"><span>' + txSym() + '</span></div>';
   if(F.type !== 'tr'){
     var list = CATS[F.type].slice();
@@ -1159,8 +1160,8 @@ PAGES.stats = function(){
   var key = ym(statsMon), M = monthSum(key);
   var h = tabBar(t('Нәтиже'));
   h += '<div class="monnav"><button onclick="shiftStat(-1)">' + ic('left') + '</button><b>' + monName(statsMon.getMonth()) + ' ' + statsMon.getFullYear() + '</b><button onclick="shiftStat(1)">' + ic('right') + '</button></div>';
-  h += '<div class="card"><div class="seg">' + [['out', 'Шығын'], ['in', 'Кіріс']].map(function(x){
-    return '<button class="' + (statsKind === x[0] ? 'on' : '') + '" onclick="statsKind=\'' + x[0] + '\';render()">' + t(x[1]) + '</button>'; }).join('') + '</div>';
+  h += '<div class="card"><div class="seg tyseg">' + [['out', 'Шығын'], ['in', 'Кіріс']].map(function(x){
+    return '<button class="ty-' + x[0] + ' ' + (statsKind === x[0] ? 'on' : '') + '" onclick="statsKind=\'' + x[0] + '\';render()">' + t(x[1]) + '</button>'; }).join('') + '</div>';
   var items = catTotals(key, statsKind), total = 0; items.forEach(function(x){ total += x.v; });
   if(!items.length) h += '<div class="empty">' + ic('pie') + t('Бұл айда дерек жоқ.') + '</div>';
   else {
