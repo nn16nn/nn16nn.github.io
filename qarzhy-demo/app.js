@@ -557,7 +557,7 @@ function txRow(x){
   } else {
     title = x.note ? esc(x.note) : esc(t(x.cat));
     subt = (x.note ? esc(t(x.cat)) + ' · ' : '') + (a ? esc(a.name) : t('Шотсыз'));
-    cls = x.type === 'in' ? 'pos' : ''; amt = signed(x.amt, x.type);
+    cls = x.type === 'in' ? 'pos' : x.type === 'out' ? 'neg' : ''; amt = signed(x.amt, x.type);
   }
   return '<button class="row' + (x.id === flashId ? ' flash' : '') + '" data-id="' + x.id + '" onclick="viewTx(\'' + x.id + '\')">' + catIc(x.type === 'tr' ? 'Аударым' : x.cat) +
     '<span class="mid"><b>' + title + '</b><span>' + subt + '</span></span><span class="amt num ' + cls + '">' + amt + '</span></button>';
