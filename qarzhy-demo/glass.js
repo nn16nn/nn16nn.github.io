@@ -1429,6 +1429,139 @@ vHeard = function(s){
 };
 I18N['Кіріс қосылды'] = I18N['Кіріс қосылды'] || ['Доход добавлен','Income added']; I18N['Шығын қосылды'] = I18N['Шығын қосылды'] || ['Расход добавлен','Expense added']; I18N['Аударым қосылды'] = I18N['Аударым қосылды'] || ['Перевод добавлен','Transfer added'];
 
+/* ========== 23) Дауыс: қазақша, орысша, ағылшынша жақсы түсіну ========== */
+(function(){
+var NW = {
+  /* kk */ 'нөл':0,'бір':1,'бiр':1,'бир':1,'екі':2,'еки':2,'үш':3,'уш':3,'төрт':4,'торт':4,'бес':5,'алты':6,'жеті':7,'жети':7,'сегіз':8,'сегиз':8,'тоғыз':9,'тогыз':9,
+  'он':10,'жиырма':20,'жиырмы':20,'отыз':30,'қырық':40,'кырык':40,'елу':50,'алпыс':60,'жетпіс':70,'жетпис':70,'сексен':80,'тоқсан':90,'токсан':90,
+  /* ru */ 'ноль':0,'один':1,'одна':1,'одну':1,'два':2,'две':2,'три':3,'четыре':4,'пять':5,'шесть':6,'семь':7,'восемь':8,'девять':9,'десять':10,
+  'одиннадцать':11,'двенадцать':12,'тринадцать':13,'четырнадцать':14,'пятнадцать':15,'шестнадцать':16,'семнадцать':17,'восемнадцать':18,'девятнадцать':19,
+  'двадцать':20,'тридцать':30,'сорок':40,'пятьдесят':50,'шестьдесят':60,'семьдесят':70,'восемьдесят':80,'девяносто':90,
+  'сто':100,'двести':200,'триста':300,'четыреста':400,'пятьсот':500,'шестьсот':600,'семьсот':700,'восемьсот':800,'девятьсот':900,
+  /* en */ 'zero':0,'a':1,'an':1,'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'eleven':11,'twelve':12,'thirteen':13,'fourteen':14,
+  'fifteen':15,'sixteen':16,'seventeen':17,'eighteen':18,'nineteen':19,'twenty':20,'thirty':30,'forty':40,'fifty':50,'sixty':60,'seventy':70,'eighty':80,'ninety':90
+};
+var HALF = { 'жарым':.5, 'половина':.5, 'пол':.5, 'half':.5 }, ONEHALF = { 'полтора':1.5, 'полторы':1.5 };
+var MUL = [[/^(жүз|жуз|hundred)/, 100, true], [/^(мың|мын|тысяч|тысяча|тысячи|тыщ|тыс|thousand|грand|grand|k)$/, 1000], [/^(мың|мын)/, 1000], [/^(тысяч|тыщ)/, 1000],
+  [/^(миллион|млн|million|mln|m)$/, 1e6], [/^(миллион|million)/, 1e6], [/^(миллиард|млрд|billion)/, 1e9]];
+var KK_SUF = /(ға|ге|қа|ке|ды|ді|ты|ті|ның|нің|дың|дің|тың|тің|ын|ін|н|да|де|та|те|дан|ден|тан|тен|нан|нен|дай|дей|теңге|тенге|тг)+$/;
+function numWord(w){
+  if(NW[w] !== undefined) return NW[w];
+  if(ONEHALF[w] !== undefined) return ONEHALF[w];
+  var st = w.replace(KK_SUF, ''); if(st !== w && NW[st] !== undefined && st.length >= 2) return NW[st];
+  return null;
+}
+function mulWord(w){
+  var st = w.replace(KK_SUF, '');
+  for(var i = 0; i < MUL.length; i++) if(MUL[i][0].test(w) || MUL[i][0].test(st)) return MUL[i][1];
+  return null;
+}
+function prep(s){
+  return String(s).toLowerCase().replace(/ё/g, 'е')
+    .replace(/(\d),(\d{3})(?!\d)/g, '$1$2')               /* 12,480 → 12480 */
+    .replace(/(\d)[\s\u00A0\u2009](?=\d{3}(?!\d))/g, '$1')  /* 12 480 → 12480 */
+    .replace(/(\d)\s*(k|к)\b/g, '$1 мың')
+    .replace(/(\d)(мың|мын|тыс\w*|млн|k)/g, '$1 $2')
+    .replace(/[₸$€]/g, ' ');
+}
+window.vAmount = function(s){
+  var w = prep(s).split(/[^0-9a-zа-яәіңғүұқөһ.,]+/i).filter(Boolean).map(function(x){ return x.replace(/[.,]$/, ''); });
+  var tot = 0, cur = 0, any = false, last = Infinity, best = 0;
+  var flush = function(){ var v = tot + cur; if(v > best) best = v; tot = 0; cur = 0; any = false; last = Infinity; };
+  for(var i = 0; i < w.length; i++){
+    var x = w[i], v = null, m = null;
+    if(/^\d+([.,]\d+)?$/.test(x)) v = parseFloat(x.replace(',', '.'));
+    else if((x === 'a' || x === 'an')){ if(w[i + 1] && mulWord(w[i + 1])) v = 1; else continue; }
+    else { v = numWord(x); if(v === null) m = mulWord(x); }
+    if(v !== null){
+      if(any && v >= last){ flush(); }
+      cur += v; any = true; last = v; continue;
+    }
+    if(m !== null){
+      if(m === 100){ cur = (cur || 1) * 100; last = 100; any = true; continue; }
+      if(any && m >= 1000 && tot && tot < m){ tot = (tot + cur) * m; cur = 0; last = m; continue; }
+      tot += (cur || 1) * m; cur = 0; any = true; last = m; continue;
+    }
+    if(HALF[x] !== undefined && any){ cur += .5; last = .5; continue; }
+    if(any && /^(и|да|and|мен|пен|бен|теңге|тенге|тг|tenge|kzt|руб\w*|долл\w*|dollars?|bucks)$/.test(x)) continue;
+    if(any) flush();
+  }
+  flush();
+  return Math.round(best);
+};
+var CATX = [
+  [/кофе|кафе|ресторан|тамақ|тамаққ|азық|(^|\s)нан(?![а-яәіңғүұқөһ])|сүт|(^|\s)ет(?![а-яәіңғүұқөһ])|базар|магнит|дүкен|магазин|продукт|еда|обед|ужин|завтрак|пообед|поужин|перекус|бургер|пицц|шаурм|доставк|glovo|wolt|magnum|small|galmart|anvar|fix price|coffee|cafe|restaurant|food|grocer|lunch|dinner|breakfast|snack|түскі ас|кешкі ас|таңғы ас|асхана|столов/, 'Тамақ'],
+  [/такси|yandex|яндекс|indrive|uber|автобус|метро|бензин|жанармай|заправк|азс|парковк|көлік|машин|жөндеу авто|шиномонтаж|taxi|bus|fuel|petrol|gas station|parking|car wash|автомойк|билет|поезд|ұшақ|самолет|flight|train/, 'Көлік'],
+  [/пәтер|үй ақы|жалға|аренд|квартир|коммунал|жарық|свет\b|электр|су\b|вода\b|отоплен|rent|utilit|electric|water bill/, 'Тұрғын үй'],
+  [/телефон|байланыс|интернет|связь|мобильн|beeline|билайн|kcell|кселл|tele2|теле2|activ|актив|altel|алтел|phone|mobile|internet/, 'Байланыс'],
+  [/дәрі|дәріхана|аптек|дәрігер|емхана|аурухана|врач|больниц|клиник|стоматолог|тіс|лекарств|анализ|pharmacy|doctor|clinic|medicine|dentist|hospital/, 'Денсаулық'],
+  [/кино|ойын|steam|netflix|spotify|youtube premium|концерт|театр|игр|боулинг|бар\b|клуб|cinema|movie|game|concert|kinopark|киноп/, 'Ойын-сауық'],
+  [/киім|аяқ киім|кроссовк|куртк|джинс|одежд|обув|футболк|clothes|shoes|sneakers|jacket|waikiki|zara|lc waikiki|ostin|остин/, 'Киім'],
+  [/анама|әкеме|ата-анама|ата анама|әке-шешеме|мамам|маме\b|мамы|папе\b|папы|родител|mom\b|dad\b|parents|mother|father/, 'Әке-шешеме'],
+  [/курс|оқу|мектеп|кітап|университет|колледж|репетитор|книг|учеб|школ|study|course|book|tuition|school|lesson/, 'Білім'],
+  [/сыйлық|туған күн|тойға|той\b|подар|день рожден|свадьб|gift|birthday|present|wedding/, 'Сыйлық'],
+  [/брокер|акция|акции|инвест|облигац|broker|stocks?|invest|bonds?|etf|freedom broker|фридом брокер/, 'Инвестиция'],
+  [/несие|кредит|рассроч|ипотек|loan|mortgage|installment/, 'Несие төлемі']
+];
+var INX = [
+  [/жалақы|айлық|зарплат|зп\b|аванс|оклад|salary|paycheck|wage|got paid/, 'Жалақы'],
+  [/кешбэк|кэшбэк|кэшбек|кешбек|cashback|cash back/, 'Кэшбэк'],
+  [/фриланс|freelance|заказ\b|тапсырыс/, 'Фриланс'],
+  [/дивиденд|dividend|купон|пайыз|процент|interest/, 'Инвестиция'],
+  [/сыйлық|подар|gift|сыйға/, 'Сыйлық'],
+  [/бизнес|сатылым|продаж|выручк|клиент|business|sale|revenue/, 'Бизнес']
+];
+function cyb(re){ return new RegExp(re.source.replace(/\\b/g, '(?![a-zа-яәіңғүұқөһ0-9])'), re.flags); }
+CATX.forEach(function(c){ c[0] = cyb(c[0]); }); INX.forEach(function(c){ c[0] = cyb(c[0]); });
+var IN_RE = /жалақы|айлық|зарплат|аванс|оклад|түсті|келді|кіріс|табыс|тапқан|таптым|қайтарды|қайтып берді|бонус|сыйақы|кешбэк|кэшбэк|кэшбек|стипенди|получил|получила|пришл|пришло|поступил|поступлен|доход|заработал|вернул[аи]? мне|мне вернули|возврат|премия|salary|received|receive|got paid|income|earned|refund|cashback|bonus|paycheck|dividend|дивиденд/;
+var TR_RE = /аудар|перевел|перевела|перевод|перекинул|скинул|transfer|moved|жібердім|жiбердiм|отправил|отправила|sent/;
+var ACC_ALIAS = [[/kaspi|каспи/, /kaspi/], [/freedom|фридом|фридоме/, /freedom/], [/halyk|халык|халық|халыке/, /halyk|халык/], [/jusan|жусан|жүсан/, /jusan/], [/forte|форте/, /forte/],
+  [/bereke|береке/, /bereke/], [/bcc|бцк|центр ?кредит|centercredit/, /bcc|центр|center/], [/otbasy|отбасы/, /otbasy|отбасы/], [/home ?credit|хоум ?кредит/, /home/],
+  [/қолма-қол|колма-кол|қолма қол|наличн|нал\b|cash|ақшалай/, /қолма|cash|нал/]];
+function accMentions(L){
+  var out = [];
+  var pref = function(list){ return list.sort(function(a, b){ var ka = (a.cur || BASE()) === BASE() ? 0 : 1, kb = (b.cur || BASE()) === BASE() ? 0 : 1; return ka - kb || (b.id === DB.pref.acc) - (a.id === DB.pref.acc); })[0]; };
+  ACC_ALIAS.forEach(function(p){ var re = new RegExp(p[0].source, 'g'), m; while((m = re.exec(L))){ var a = pref(assets().filter(function(x){ return p[1].test(x.name.toLowerCase()); })); if(a && !out.some(function(o){ return Math.abs(o.i - m.index) < 3; })) out.push({ i:m.index, id:a.id }); } });
+  assets().forEach(function(a){ var w = a.name.toLowerCase().split(/\s+/)[0]; if(w.length >= 4){ var i = L.indexOf(w); if(i >= 0 && !out.some(function(o){ return o.id === a.id || Math.abs(o.i - i) < 3; })) out.push({ i:i, id:a.id }); } });
+  return out.sort(function(a, b){ return a.i - b.i; });
+}
+var STOP = /^(құйдым|құйдырдым|түсті|келді|келіп|түсіп|пришла|пришло|пришли|получил|получила|заработал|поступило|поступила|received|got|кіріс|доход|мен|мына|осы|бүгін|кеше|енді|үшін|теңге|тенге|тг|тг\.|ақша|ақшасы|төледім|төлеп|төледі|сатып|алдым|алды|жұмсадым|кетті|берді|бердім|жібердім|аудардым|аударым|аудару|шотқа|шоттан|картадан|картаға|я|мне|мы|сегодня|вчера|за|на|в|во|с|со|по|для|и|потратил|потратила|купил|купила|оплатил|оплатила|заплатил|заплатила|отдал|отдала|перевел|перевела|перевод|скинул|рублей|тенге|тыщ|тысяч|тысячи|тысяча|тыс|i|we|today|yesterday|for|on|at|to|from|in|the|and|spent|paid|bought|sent|transfer|transferred|received|got|my|tenge|kzt|dollars?|бір|жарым|жүз|мың|мын|миллион|млн|million|thousand|hundred|half|k|рет|раз)$/;
+window.vParse = function(s){
+  var L = prep(s), r = { type:'out', amt:vAmount(s), cat:'Басқа', note:'', acc:null, to:null };
+  var accs = accMentions(L), isTr = TR_RE.test(L), isIn = IN_RE.test(L);
+  if(isTr && accs.length >= 2) r.type = 'tr';
+  else if(isIn && !/төледім|оплатил|paid|купил|bought|потратил|spent/.test(L)) r.type = 'in';
+  else r.type = 'out';
+  if(V.type) r.type = V.type;
+  if(r.type === 'tr'){
+    var a1 = accs[0] && accs[0].id, a2 = accs[1] && accs[1].id;
+    /* «на/в/to/-ға X» — қай шотқа */
+    var toFirst = accs[0] && /(на|в|to|into)\s*$/.test(L.slice(Math.max(0, accs[0].i - 6), accs[0].i));
+    var fromSecond = accs[1] && /(с|со|from)\s*$/.test(L.slice(Math.max(0, accs[1].i - 6), accs[1].i));
+    if(toFirst || fromSecond){ r.acc = a2; r.to = a1; } else { r.acc = a1; r.to = a2; }
+    return r;
+  }
+  if(accs[0]) r.acc = accs[0].id;
+  var tbl = r.type === 'in' ? INX : CATX;
+  for(var i = 0; i < tbl.length; i++) if(tbl[i][0].test(L)){ r.cat = tbl[i][1]; break; }
+  if(r.type === 'out' && r.cat === 'Басқа' && isTr) r.cat = 'Аударымдар';
+  /* атауы: сан, валюта, шот және көмекші сөздерсіз */
+  var accWords = /^(kaspi|каспи\w*|freedom\w*|фридом\w*|halyk\w*|халык\w*|халық\w*|jusan|жусан\w*|forte|форте\w*|bereke|береке\w*|gold|голд|red|ред|superapp|bank|банк\w*|карта\w*|card|қолма-қол\w*|наличн\w*|cash)$/;
+  var words = String(s).replace(/[0-9][0-9\s.,\u00A0\u2009]*/g, ' ').replace(/[₸$€]/g, ' ').split(/\s+/).filter(function(w){
+    var l = w.toLowerCase().replace(/[.,!?«»"]/g, '').replace(/-?(ге|ға|қа|ке|ден|дан|тан|тен|нан|нен)$/, '');
+    var lw = w.toLowerCase().replace(/[.,!?«»"]/g, '');
+    return lw && !STOP.test(lw) && !STOP.test(l) && !accWords.test(lw) && !accWords.test(l) && numWord(lw) === null && mulWord(lw) === null && HALF[lw] === undefined;
+  });
+  words = words.map(function(w){
+    w = w.replace(/-(ға|ге|қа|ке|нан|нен|дан|ден|тан|тен|да|де|та|те|ны|ні|ды|ді|ты|ті)$/i, '');
+    if(/[а-яәіңғүұқөһ]{3,}(ға|ге|қа|ке|нан|нен|дан|ден|тан|тен)$/i.test(w) && /[әіңғүұқөһ]|ға$|ге$|қа$|ке$|нан$|дан$|ден$|нен$/i.test(w)) w = w.replace(/(ға|ге|қа|ке|нан|нен|дан|ден|тан|тен)$/i, '');
+    return w;
+  }).filter(Boolean);
+  r.note = words.join(' ').replace(/^[^a-zа-яәіңғүұқөһ0-9]+/i, '').slice(0, 40).replace(/^./, function(c){ return c.toUpperCase(); });
+  return r;
+};
+})();
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);
