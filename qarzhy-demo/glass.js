@@ -809,10 +809,8 @@ function lgHero(){
 
 /* ========== 16) «Менің қаржым» ішінде Зейнетақы бөлімі ========== */
 var css7 = `
-.lg-pen .bank{background:#141412;color:var(--lime)}
+.lg-pen .bank,.lg-pen .bank.emp{background:var(--lime)!important;color:#141412!important;box-shadow:none!important}
 .lg-pen .bank svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lg-pen .bank.emp{background:var(--sf2);color:var(--ink)}
-html.dark .lg-pen .bank{background:#0A0A09;box-shadow:inset 0 0 0 1px #2A2A26}
 .lg-pen .mid span em{font-style:normal;font-weight:600}
 .lg-pen .mid span em.up{color:var(--pos)}.lg-pen .mid span em.dn{color:var(--neg)}
 .lg-pen .amt small.gr{color:var(--pos)}.lg-pen .amt small.rd{color:var(--neg)}
