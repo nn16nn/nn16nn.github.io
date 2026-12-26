@@ -582,6 +582,28 @@ function lgHome(){
   });
 }
 
+
+/* ========== 13) Банк логотиптері карточка фонында, қолма-қол — Qarzhy стилінде ========== */
+BANKS.forEach(function(b){ if(b[0] === 'Қолма-қол') b[5] = null; });
+var CASH_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>';
+var OPAQUE = /bcc|homecredit|jusan|otbasy/;
+var ab0 = accBadge;
+accBadge = function(a){
+  var b = bankOf(a && a.name);
+  if(b && b[0] === 'Қолма-қол') return '<span class="bank lg-cash">' + CASH_IC + '</span>';
+  if(b && b[5] && !OPAQUE.test(b[5])) return '<span class="bank lg-flat"><img src="' + b[5] + '" alt="" loading="lazy" onerror="this.remove()"></span>';
+  return ab0(a);
+};
+var css5 = `
+.bank.lg-cash{background:var(--lime);color:#141412}
+.bank.lg-cash svg{width:22px;height:22px}
+.bank.lg-flat{background:transparent!important;box-shadow:none!important}
+.bank.lg-flat img{padding:1px!important}
+.bank.lg-flat img[src*="kaspi"]{background:radial-gradient(circle at 50% 50%,#fff 0 58%,transparent 59%)}
+html.dark .bank.lg-flat img[src*="freedom"],html.dark .bank.lg-flat img[src*="halyk"]{filter:drop-shadow(0 0 .5px rgba(255,255,255,.5))}
+`;
+var st5 = document.createElement('style'); st5.textContent = css5; document.head.appendChild(st5);
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);
