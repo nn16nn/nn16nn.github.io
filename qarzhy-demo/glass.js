@@ -532,7 +532,8 @@ function lgGoals(){
     head.appendChild(lq); head.appendChild(body); c.appendChild(head);
     var pctEl = body.querySelector('b.num'); if(pctEl && /%$/.test(pctEl.textContent)) pctEl.style.display = 'none';
     pr.style.width = '0%';
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ pr.style.width = pct + '%'; lq.querySelector('svg').style.top = (100 - Math.max(6, pct)) + '%'; }); });
+    var skipLq = lgGoalFx && (c.getAttribute('onclick') || '').indexOf(lgGoalFx.id) >= 0;
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ pr.style.width = pct + '%'; if(!skipLq) lq.querySelector('svg').style.top = (100 - Math.max(6, pct)) + '%'; }); });
   });
 }
 function lgProgs(p){
@@ -650,11 +651,159 @@ I18N['Файлға сақтау'] = ['Сохранить в файл','Save to f
 I18N['Файлдан қайтару'] = ['Восстановить из файла','Restore from file']; I18N['Бұрын сақталған файлды ашу'] = ['Открыть сохранённый файл','Open a saved file']; I18N['Соңғы 7 күн, өзі жасалады'] = ['Последние 7 дней, автоматически','Last 7 days, automatic'];
 I18N['Лимит қойылмаған'] = ['Лимит не задан','No limit set']; I18N['Сырғытып қойыңыз'] = ['Задайте ползунком','Set it with the slider'];
 
+
+/* ========== 15) «Бүгін» күйі, санат шеңбері, мақсат тиыны, капитал картасын сырғыту ========== */
+var css6 = `
+.lg-today{transition:background .7s ease}
+.lg-today .ci svg.i{transition:color .5s}
+.lg-today .prog i{transition:width .9s cubic-bezier(.2,.8,.2,1),background .5s}
+.lg-today.lgs-fast{background:color-mix(in srgb,var(--lilac) 16%,var(--sf))}
+.lg-today.lgs-fast .ci svg.i{color:var(--lilac)!important}
+.lg-today.lgs-fast .prog i{background:var(--lilac)!important}
+.lg-today.lgs-fast .lgt em{color:var(--lilac-ink)}
+.lg-today.lgs-over{background:color-mix(in srgb,var(--neg) 10%,var(--sf))}
+.lg-today.lgs-over .ci svg.i{color:#FF8A73!important}
+.lg-today.lgs-over .prog i{background:var(--neg)!important}
+.lg-today.lgs-over .lgt em,.lg-today.lgs-over b.num{color:var(--neg)}
+.lg-today.lgs-ok .lgt em{color:var(--mute)}
+
+.donut circle+circle{cursor:pointer;transition:stroke-width .35s var(--spring),opacity .3s,stroke-dasharray .6s cubic-bezier(.2,.8,.2,1)}
+.donut.sel circle+circle{opacity:.28}
+.donut.sel circle.on{opacity:1;stroke-width:32}
+.donut .c{transition:transform .3s var(--spring)}
+.donut .c i{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
+.donut.sel .c{transform:scale(1.04)}
+
+.lq .coin{position:absolute;left:50%;top:-30px;width:20px;height:20px;margin-left:-10px;border-radius:50%;z-index:3;
+  background:radial-gradient(circle at 35% 30%,#F4FFC4,#D2F45C 55%,#9BBF2E);box-shadow:inset 0 0 0 1.5px rgba(20,20,18,.35);
+  display:grid;place-items:center;font-size:11px;font-weight:800;color:#141412;animation:lqCoin .62s cubic-bezier(.5,0,.75,0) forwards}
+@keyframes lqCoin{0%{transform:translateY(0) rotateY(0)}100%{transform:translateY(58px) rotateY(540deg);opacity:.0}}
+.lq .spl{position:absolute;left:50%;width:34px;height:10px;margin-left:-17px;border-radius:50%;border:2px solid var(--lime);opacity:0;z-index:2}
+.lq .spl.go{animation:lqSpl .55s ease-out}
+@keyframes lqSpl{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
+.lq.win{animation:lqWin 1.2s ease-out}
+@keyframes lqWin{0%{box-shadow:0 0 0 0 rgba(210,244,92,.9),inset 0 0 0 2px var(--line)}100%{box-shadow:0 0 0 18px rgba(210,244,92,0),inset 0 0 0 2px var(--line)}}
+
+.hero.lg-sw{touch-action:pan-y;will-change:transform}
+.hero.lg-sw.drag{transition:none}
+.hero.lg-sw.back{transition:transform .5s var(--spring)}
+.hero .lg-shine{position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:inherit;opacity:0;transition:opacity .25s;
+  background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.14) 45%,transparent 60%)}
+.hero.drag .lg-shine{opacity:1}
+.hero .pill.lg-past{background:var(--lilac)!important;color:#141412!important;cursor:pointer}
+.hero .lg-dots{position:absolute;left:0;right:0;bottom:7px;display:flex;justify-content:center;gap:4px;z-index:2}
+.hero .lg-dots i{width:5px;height:5px;border-radius:9px;background:var(--hero-mute);opacity:.45;transition:width .3s,opacity .3s,background .3s}
+.hero .lg-dots i.on{width:14px;opacity:1;background:var(--lime)}
+`;
+var st6 = document.createElement('style'); st6.textContent = css6; document.head.appendChild(st6);
+I18N['Жылдам жұмсап жатырсыз'] = ['Тратите быстрее плана','Spending ahead of plan']; I18N['Лимиттен асты'] = I18N['Лимиттен асты'] || ['Сверх лимита','Over limit'];
+I18N['санат'] = ['категория','category'];
+
+/* A) «Бүгін» карточкасының күйі */
+function lgTodayState(){
+  var c = document.querySelector('#p-home .lg-today'); if(!c || c._st) return; c._st = 1;
+  var lim = DB.pref.monthLimit; if(!(lim > 0)) return;
+  var now = new Date(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), out = monthSum(ym(now)).out;
+  var pace = lim * now.getDate() / dim, st = out > lim ? 'over' : out > pace * 1.05 ? 'fast' : 'ok';
+  var em = c.querySelector('.lgt em');
+  if(em && st === 'fast') em.textContent = t('Жылдам жұмсап жатырсыз');
+  if(em && st === 'over') em.textContent = t('Лимиттен асты');
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ c.classList.add('lgs-' + st); }); });
+}
+
+/* B) санат шеңбері */
+function lgDonut(){
+  var d = document.querySelector('#p-stats .donut'); if(!d || d._b) return; d._b = 1;
+  var cs = Array.prototype.slice.call(d.querySelectorAll('svg circle')).slice(1);
+  var items = catTotals(ym(statsMon), statsKind), total = 0; items.forEach(function(x){ total += x.v; });
+  var c = d.querySelector('.c'), sp = c.querySelector('span'), bn = c.querySelector('b'), L0 = sp.textContent, V0 = bn.textContent, cur = -1;
+  var show = function(i){
+    if(i === cur || i < 0){ cur = -1; d.classList.remove('sel'); cs.forEach(function(x){ x.classList.remove('on'); }); sp.textContent = L0; var o = bn.textContent; bn.textContent = V0; odom(bn, o, V0); var e = c.querySelector('i'); if(e) e.remove(); return; }
+    cur = i; var it = items[i]; if(!it) return;
+    d.classList.add('sel'); cs.forEach(function(x, k){ x.classList.toggle('on', k === i); });
+    sp.textContent = t(it.cat); var o2 = bn.textContent, nv = moneyShort(it.v); bn.textContent = nv; odom(bn, o2, nv);
+    var e2 = c.querySelector('i') || c.appendChild(document.createElement('i')); e2.textContent = (it.v / total * 100).toFixed(it.v / total < .1 ? 1 : 0).replace('.', ',') + '%';
+    buzzL();
+  };
+  cs.forEach(function(x, i){ x.addEventListener('click', function(ev){ ev.stopPropagation(); show(i); }); });
+  c.style.cursor = 'pointer'; c.addEventListener('click', function(){ show(-1); });
+}
+
+/* C) мақсатқа тиын */
+var lgGoalFx = null;
+var atg0 = addToGoal;
+addToGoal = function(id){
+  var g = goalOf(id), before = g && g.target ? Math.min(100, (g.saved || 0) / g.target * 100) : 0;
+  atg0(id);
+  var after = g && g.target ? Math.min(100, (g.saved || 0) / g.target * 100) : 0;
+  if(after > before) lgGoalFx = { id:id, from:before, to:after };
+};
+function lgGoalCoin(){
+  if(!lgGoalFx) return; var fx = lgGoalFx; lgGoalFx = null;
+  var card = document.querySelector('#p-goals button.card[onclick*="' + fx.id + '"]'); if(!card) return;
+  var lq = card.querySelector('.lq'), sv = lq && lq.querySelector('svg'); if(!sv) return;
+  sv.style.transition = 'none'; sv.style.top = (100 - Math.max(6, fx.from)) + '%';
+  var lbl = lq.querySelector('b'); if(lbl) lbl.textContent = Math.round(fx.from) + '%';
+  setTimeout(function(){
+    var coin = document.createElement('i'); coin.className = 'coin'; coin.textContent = '₸'; lq.appendChild(coin);
+    setTimeout(function(){
+      coin.remove();
+      var sp = document.createElement('i'); sp.className = 'spl go'; sp.style.top = (100 - Math.max(6, fx.from) - 5) + '%'; lq.appendChild(sp);
+      sv.style.transition = ''; sv.style.top = (100 - Math.max(6, fx.to)) + '%';
+      if(lbl) odom(lbl, Math.round(fx.from) + '%', Math.round(fx.to) + '%');
+      try{ navigator.vibrate && navigator.vibrate(12); }catch(_){}
+      if(fx.to >= 100) setTimeout(function(){ lq.classList.add('full', 'win'); try{ navigator.vibrate && navigator.vibrate([10, 50, 10, 50, 20]); }catch(_){} }, 700);
+      setTimeout(function(){ sp.remove(); }, 600);
+    }, 600);
+  }, 200);
+}
+
+/* D) капитал картасын сырғытып ай ауыстыру */
+var heroOff = 0;
+function lgHero(){
+  var h = document.querySelector('#p-home .hero'); if(!h || h._sw) return; h._sw = 1;
+  h.classList.add('lg-sw'); h.insertAdjacentHTML('beforeend', '<i class="lg-shine"></i><div class="lg-dots">' + [-3, -2, -1, 0].map(function(k){ return '<i data-k="' + k + '"></i>'; }).join('') + '</div>');
+  var pill = h.querySelector('.lab .pill'), cells = h.querySelectorAll('.hrow .cell b'), s = null;
+  var paint = function(anim){
+    var now = new Date(), d = new Date(now.getFullYear(), now.getMonth() + heroOff, 1), M = monthSum(ym(d));
+    pill.textContent = monName(d.getMonth()) + (d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : '');
+    pill.classList.toggle('lg-past', heroOff !== 0);
+    [M.in, M.out].forEach(function(v, i){ var b = cells[i], o = b.textContent, n = moneyShort(v); if(anim && o !== n) odom(b, o, n); else b.textContent = n; });
+    h.querySelectorAll('.lg-dots i').forEach(function(x){ x.classList.toggle('on', +x.dataset.k === Math.max(-3, heroOff)); });
+    h.querySelectorAll('.hrow .cell').forEach(function(c){ c.dataset.mon = ym(d); });
+  };
+  paint(false);
+  pill.addEventListener('click', function(e){ if(heroOff){ e.stopPropagation(); heroOff = 0; paint(true); buzzL(); } });
+  h.querySelectorAll('.hrow .cell').forEach(function(c){ c.addEventListener('click', function(){ var m = c.dataset.mon; if(m){ statsMon = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1); } }, true); });
+  h.addEventListener('pointerdown', function(e){ s = { x:e.clientX, y:e.clientY, dx:0, lock:null, id:e.pointerId }; });
+  h.addEventListener('pointermove', function(e){
+    if(!s || e.pointerId !== s.id) return;
+    var dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if(s.lock === null){ if(Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { s.lock = true; try{ h.setPointerCapture(e.pointerId); }catch(_){} h.classList.add('drag'); h.classList.remove('back'); } else if(Math.abs(dy) > 8) { s = null; return; } }
+    if(!s.lock) return;
+    var lim = heroOff >= 0 && dx < 0 ? .25 : 1; s.dx = dx * lim;
+    h.style.transform = 'translateX(' + (s.dx * .6) + 'px) rotateY(' + (s.dx / 30) + 'deg) scale(' + (1 - Math.min(.03, Math.abs(s.dx) / 3000)) + ')';
+    var sh = h.querySelector('.lg-shine'); if(sh) sh.style.backgroundPosition = (s.dx / 3) + 'px 0';
+  });
+  var end = function(){
+    if(!s) return; var was = s; s = null;
+    h.classList.remove('drag'); h.classList.add('back'); h.style.transform = '';
+    if(!was.lock) return;
+    h._skip = true; setTimeout(function(){ h._skip = false; }, 50);
+    if(was.dx > 60){ heroOff--; paint(true); buzzL(); }
+    else if(was.dx < -60 && heroOff < 0){ heroOff++; paint(true); buzzL(); }
+  };
+  h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+  h.addEventListener('click', function(e){ if(h._skip){ e.stopPropagation(); e.preventDefault(); } }, true);
+}
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);
   if(p === 'goals') lgGoals();
-  if(p === 'home') lgHome();
+  if(p === 'home'){ lgHome(); lgTodayState(); lgHero(); }
+  if(p === 'stats') lgDonut();
+  if(p === 'goals' && lgGoalFx){ clearTimeout(window._gcT); window._gcT = setTimeout(lgGoalCoin, 80); }
   lgTidy(p);
   lgProgs(p);
   lgNums(p);
