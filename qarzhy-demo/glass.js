@@ -366,12 +366,12 @@ function lgGauge(sp, lim){
   return { dash:(f * ARC).toFixed(1) + ' ' + ARC.toFixed(1), col:col, over:over };
 }
 function lgLimit(){
-  var lim = (DB.pref && DB.pref.monthLimit) || 400000, sp = lgSpentMonth(), g = lgGauge(sp, lim);
+  DB.pref = DB.pref || {}; var lim = DB.pref.monthLimit || 400000, sp = lgSpentMonth(), g = lgGauge(sp, DB.pref.monthLimit ? lim : 1e15);
   return '<div class="card lgl" id="lgl" data-sp="' + sp + '">' +
     '<div class="hd"><span>' + t('Айлық лимит') + '</span></div>' +
     '<div class="gw"><svg viewBox="0 0 200 108"><path class="tk" d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke-width="14" stroke-linecap="round"/>' +
     '<path class="fl" id="lg-arc" d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke-width="14" stroke-linecap="round" style="stroke:' + g.col + ';stroke-dasharray:0 ' + ARC.toFixed(1) + '" data-d="' + g.dash + '"/></svg>' +
-    '<div class="gc"><small id="lg-gl">' + (g.over ? t('Лимиттен асты') : t('Қалды')) + '</small><b class="' + (g.over ? 'neg' : '') + '" id="lg-gv">' + money(Math.abs(lim - sp)) + '</b></div></div>' +
+    '<div class="gc"><small id="lg-gl">' + (!DB.pref.monthLimit ? t('Сырғытып қойыңыз') : g.over ? t('Лимиттен асты') : t('Қалды')) + '</small><b class="' + (g.over && DB.pref.monthLimit ? 'neg' : '') + '" id="lg-gv">' + (DB.pref.monthLimit ? money(Math.abs(lim - sp)) : t('Лимит қойылмаған')) + '</b></div></div>' +
     '<div class="sub"><span>' + t('Жұмсалды') + ' <b>' + money(sp) + '</b></span><span>' + t('Лимит') + ' <b id="lg-lim">' + money(lim) + '</b></span></div>' +
     '<div class="lg-rng" id="lg-rng"><i class="tr"></i><i class="fl"></i><b class="kb"></b></div></div>';
 }
@@ -499,7 +499,7 @@ function odom(el, from, to){
       di.push(+c);
     } else html += c === ' ' ? '&nbsp;' : esc(c);
   }
-  el.innerHTML = '<span class="od-w">' + html + '</span>';
+  el.innerHTML = '<span class="od-w" aria-hidden="true">' + html + '</span>'; el.setAttribute('aria-label', to);
   var cols = el.querySelectorAll('.od i');
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
     cols.forEach(function(col, k){ col.style.transitionDelay = (k * 25) + 'ms'; col.style.transform = 'translateY(' + (-di[k] * 1.2) + 'em)'; });
@@ -604,11 +604,58 @@ html.dark .bank.lg-flat img[src*="freedom"],html.dark .bank.lg-flat img[src*="ha
 `;
 var st5 = document.createElement('style'); st5.textContent = css5; document.head.appendChild(st5);
 
+
+/* ========== 14) Қайталанатын / пайдасыз жерлерді алып тастау ========== */
+function byText(root, sel, txt){ return Array.prototype.filter.call(root.querySelectorAll(sel), function(e){ return (e.textContent || '').trim().indexOf(txt) === 0; }); }
+function lgTidy(p){
+  var r = $('p-' + p); if(!r) return;
+  if(p === 'stats'){
+    /* «Соңғы 6 ай» — «Шығын» панеліндегі «Жыл» қайталайды */
+    byText(r, '.card h2', t('Соңғы 6 ай')).forEach(function(h){ h.closest('.card').remove(); });
+    /* «Айлық шығын жоспары» — лимит өлшегіші қайталайды */
+    byText(r, '.kv', t('Айлық шығын жоспары')).forEach(function(k){ k.remove(); });
+  }
+  if(p === 'accounts'){
+    /* «Маған қарыз / Менің қарызым» — басты беттегі «Қарыздар» қайталайды */
+    r.querySelectorAll('.grid2').forEach(function(g){ if(g.querySelector('.tile') && (g.textContent.indexOf(t('Маған қарыз')) >= 0 || g.textContent.indexOf(t('Менің қарызым')) >= 0)) g.remove(); });
+    /* «Несиелерді жабу жоспары» — Есептегіште бар */
+    r.querySelectorAll('button, .row').forEach(function(b){ if((b.textContent || '').indexOf(t('Несиелерді жабу жоспары')) === 0) b.remove(); });
+  }
+  if(p === 'more'){
+    /* үш сақтық көшірме жолы → біреу */
+    var rows = r.querySelectorAll('button, .row'), keep = null;
+    rows.forEach(function(b){
+      var tx = (b.textContent || '').trim();
+      if(tx.indexOf(t('Деректі сақтау')) === 0){ keep = b; }
+      else if(tx.indexOf(t('Деректі ашу')) === 0 || tx.indexOf(t('Автокөшірмелер')) === 0 || tx.indexOf('Qarzhy ' + VERSION) === 0) b.remove();
+    });
+    if(keep){
+      keep.setAttribute('onclick', 'openBackup()');
+      var bb = keep.querySelector('b'); if(bb) bb.textContent = t('Сақтық көшірме');
+      var sp = keep.querySelector('.mid > span'); if(sp) sp.textContent = t('Сақтау, қайтару, автокөшірмелер');
+    }
+  }
+}
+window.openBackup = function(){
+  openSheet(sheetHead(t('Сақтық көшірме')) +
+    '<p class="muted" style="margin:0 0 10px;font-size:13.5px">' + t('Деректер тек осы телефонда. Файлды Drive-қа немесе поштаға сақтап қойыңыз.') + '</p>' +
+    '<div class="card" style="padding:4px 16px;margin-top:0">' +
+    linkRow('download', t('Файлға сақтау'), t('Drive, пошта немесе Telegram'), 'closeSheet();exportData()') +
+    linkRow('upload', t('Файлдан қайтару'), t('Бұрын сақталған файлды ашу'), "closeSheet();$('file-backup').click()") +
+    linkRow('history', t('Автокөшірмелер'), t('Соңғы 7 күн, өзі жасалады'), 'closeSheet();setTimeout(openSnaps,250)') + '</div>');
+};
+I18N['Сақтық көшірме'] = ['Резервная копия','Backup']; I18N['Сақтау, қайтару, автокөшірмелер'] = ['Сохранить, восстановить, автокопии','Save, restore, auto-backups'];
+I18N['Деректер тек осы телефонда. Файлды Drive-қа немесе поштаға сақтап қойыңыз.'] = ['Данные только на этом телефоне. Сохраните файл в Drive или на почту.','Data lives only on this phone. Save a file to Drive or email.'];
+I18N['Файлға сақтау'] = ['Сохранить в файл','Save to file']; I18N['Drive, пошта немесе Telegram'] = ['Drive, почта или Telegram','Drive, email or Telegram'];
+I18N['Файлдан қайтару'] = ['Восстановить из файла','Restore from file']; I18N['Бұрын сақталған файлды ашу'] = ['Открыть сохранённый файл','Open a saved file']; I18N['Соңғы 7 күн, өзі жасалады'] = ['Последние 7 дней, автоматически','Last 7 days, automatic'];
+I18N['Лимит қойылмаған'] = ['Лимит не задан','No limit set']; I18N['Сырғытып қойыңыз'] = ['Задайте ползунком','Set it with the slider'];
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);
   if(p === 'goals') lgGoals();
   if(p === 'home') lgHome();
+  lgTidy(p);
   lgProgs(p);
   lgNums(p);
 };
