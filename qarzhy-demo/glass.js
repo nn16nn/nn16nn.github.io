@@ -63,7 +63,8 @@ html.dark .lg-lens.lg-on{background:rgba(255,255,255,.10)!important;box-shadow:i
   background:conic-gradient(from 0deg,#D2F45C,#5CE1E6,#6366F1,#F472B6,#F59E0B,#D2F45C);
   -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 26px),#000 calc(100% - 18px),transparent);mask:radial-gradient(closest-side,transparent calc(100% - 26px),#000 calc(100% - 18px),transparent);
   filter:blur(6px) saturate(1.3);opacity:0}
-html{-webkit-tap-highlight-color:transparent}button,.seg,.dock{touch-action:manipulation}
+html{-webkit-tap-highlight-color:transparent}button{touch-action:manipulation}
+.seg,.seg *{touch-action:pan-y!important}.dock,.dock *{touch-action:none!important}.lg-slide,.lg-slide *,.lg-rng,.lg-rng *{touch-action:none!important}
 @media (prefers-reduced-motion:reduce){.lg-lens,.lg-slide *{transition:none!important;animation:none!important}}
 `;
 var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -80,17 +81,17 @@ function nearest(x){
 }
 document.addEventListener('pointerdown', function(e){
   var dock = $('dock'); if(!dock || !dock.contains(e.target)) return;
-  var b = e.target.closest('button[data-tab]'); if(!b || !b.classList.contains('on')) return;
+  var b = e.target.closest('button[data-tab]'); if(!b) return;
   var pill = dock.querySelector('.pill'); if(!pill) return;
   dk = { on:true, sx:e.clientX, px:pill.offsetLeft, moved:false, pill:pill, dock:dock, id:e.pointerId };
-  pill.classList.add('lg-lens', 'lg-on', 'lg-drag'); buzzL();
+  if(b.classList.contains('on')){ pill.classList.add('lg-lens', 'lg-on', 'lg-drag'); buzzL(); }
 }, true);
 document.addEventListener('pointermove', function(e){
   if(!dk.on || e.pointerId !== dk.id) return;
-  var dx = e.clientX - dk.sx; if(Math.abs(dx) > 6) dk.moved = true;
+  var dx = e.clientX - dk.sx; if(!dk.moved && Math.abs(dx) > 8){ dk.moved = true; dk.pill.style.opacity = 1; dk.pill.classList.add('lg-lens', 'lg-on', 'lg-drag'); try{ dk.dock.setPointerCapture(e.pointerId); }catch(_){} }
   if(!dk.moved) return;
   e.preventDefault();
-  var x = Math.max(4, Math.min(dk.dock.clientWidth - 56, dk.px + dx));
+  var x = Math.max(4, Math.min(dk.dock.clientWidth - 56, e.clientX - dk.dock.getBoundingClientRect().left - 26));
   dk.pill.style.left = x + 'px';
   var v = Math.min(.35, Math.abs(dx - (dk.lastDx || 0)) / 30); dk.lastDx = dx;
   dk.pill.style.transform = 'scale(' + (1.28 + v) + ',' + (1.18 - v / 2) + ')';
@@ -145,25 +146,32 @@ enhanceSegs = function(root, scope){
     if(sg._lgBound) return; sg._lgBound = 1;
     var s = null;
     sg.addEventListener('pointerdown', function(e){
-      var b = e.target.closest('button'); if(!b || !b.classList.contains('on')) return;
-      s = { sx:e.clientX, l:th.offsetLeft, w:th.offsetWidth, moved:false, id:e.pointerId };
-      sg._lgDragged = false; th.classList.add('lg-on', 'lg-drag');
+      var b = e.target.closest('button'); if(!b || !sg.contains(b)) return;
+      s = { sx:e.clientX, sy:e.clientY, w:th.offsetWidth, moved:false, lock:null, id:e.pointerId, lx:e.clientX, under:sg.querySelector('button.on') };
+      sg._lgDragged = false;
+      if(b.classList.contains('on')) th.classList.add('lg-on', 'lg-drag');
     });
     sg.addEventListener('pointermove', function(e){
       if(!s || e.pointerId !== s.id) return;
-      var dx = e.clientX - s.sx; if(Math.abs(dx) > 6) s.moved = true; if(!s.moved) return;
-      try{ sg.setPointerCapture(e.pointerId); }catch(_){}
-      var x = Math.max(4, Math.min(sg.clientWidth - s.w - 4, s.l + dx));
+      var dx = e.clientX - s.sx, dy = e.clientY - s.sy;
+      if(s.lock === null){
+        if(Math.abs(dx) > 6 && Math.abs(dx) >= Math.abs(dy)){ s.lock = true; s.moved = true; try{ sg.setPointerCapture(e.pointerId); }catch(_){} th.classList.add('lg-on', 'lg-drag'); sg.classList.add('lg-dragging'); }
+        else if(Math.abs(dy) > 8){ s = null; th.classList.remove('lg-on', 'lg-drag'); return; }
+        else return;
+      }
+      if(e.cancelable) e.preventDefault();
+      var r = sg.getBoundingClientRect(), x = Math.max(4, Math.min(sg.clientWidth - s.w - 4, e.clientX - r.left - s.w / 2));
       th.style.left = x + 'px';
+      var v = Math.min(.3, Math.abs(e.clientX - s.lx) / 40); s.lx = e.clientX;
+      th.style.transform = 'scale(' + (1.14 + v) + ',' + (1.22 - v / 2) + ')';
       var bs = sg.querySelectorAll('button'), c = x + s.w / 2, best = null, bd = 1e9;
-      bs.forEach(function(b){ var d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - c); if(d < bd){ bd = d; best = b; } b.classList.remove('lg-under'); });
+      bs.forEach(function(bb){ var d = Math.abs(bb.offsetLeft + bb.offsetWidth / 2 - c); if(d < bd){ bd = d; best = bb; } bb.classList.remove('lg-under'); });
       if(best){ best.classList.add('lg-under'); if(best !== s.under){ s.under = best; buzzL(); } }
-      sg.classList.add('lg-dragging');
-    });
+    }, { passive:false });
     var end = function(){
       if(!s) return; var was = s; s = null;
-      th.classList.remove('lg-drag'); sg.classList.remove('lg-dragging');
-      sg.querySelectorAll('button').forEach(function(b){ b.classList.remove('lg-under'); });
+      th.classList.remove('lg-drag'); sg.classList.remove('lg-dragging'); th.style.transform = '';
+      sg.querySelectorAll('button').forEach(function(bb){ bb.classList.remove('lg-under'); });
       if(was.moved && was.under){
         sg._lgDragged = true;
         th.style.left = was.under.offsetLeft + 'px'; th.style.width = was.under.offsetWidth + 'px';
