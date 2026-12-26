@@ -444,10 +444,34 @@ function lgProgs(p){
   });
 }
 
+
+/* ========== 12) Қолма-қол логотипі, «Бүгін жұмсауға болады», плиткалар жасыл блюр ========== */
+BANKS.forEach(function(b){ if(b[0] === 'Қолма-қол') b[5] = 'banks/cash.svg'; });
+var css4 = `
+.lg-today .ci{background:#141412!important;color:var(--lime)!important}
+.lg-today .ci svg.i{color:var(--lime)!important}
+.lg-today .prog{background:color-mix(in srgb,var(--lime) 28%,var(--sf2))}
+.lg-today .prog i{background:linear-gradient(90deg,#9BD62B,var(--lime))!important;min-width:6px}
+.lg-today .prog i[style*="var(--neg)"]{background:var(--neg)!important}
+.tile{position:relative;overflow:hidden;isolation:isolate}
+.tile::before{content:"";position:absolute;z-index:-1;width:130px;height:130px;right:-46px;top:-50px;border-radius:50%;
+  background:var(--lime);filter:blur(38px);opacity:.6;pointer-events:none}
+.tile::after{content:"";position:absolute;z-index:-1;width:90px;height:90px;left:-30px;bottom:-40px;border-radius:50%;
+  background:#9BD62B;filter:blur(36px);opacity:.25;pointer-events:none}
+html.dark .tile::before{opacity:.22}html.dark .tile::after{opacity:.12}
+`;
+var st4 = document.createElement('style'); st4.textContent = css4; document.head.appendChild(st4);
+function lgHome(){
+  var root = $('p-home'); if(!root) return;
+  var lbl = t('Бүгін жұмсауға болады');
+  root.querySelectorAll('.card').forEach(function(c){ var s = c.querySelector('.muted'); if(s && s.textContent === lbl) c.classList.add('lg-today'); });
+}
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);
   if(p === 'goals') lgGoals();
+  if(p === 'home') lgHome();
   lgProgs(p);
   lgNums(p);
 };
