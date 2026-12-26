@@ -217,7 +217,7 @@ function onImportFile(f){
   else task = readBuf(f).then(parseXLSX);
   task.then(function(lines){
     var head = lines.slice(0, 40).join(' ') + ' ' + f.name;
-    if(/(ЕНПФ|БЖЗҚ|enpf|Бірыңғай жинақтаушы зейнетақы|Единый накопительный пенсионный)/i.test(head)){
+    if(/(ЕНПФ|БЖЗҚ|enpf|Бірыңғай жинақтаушы зейнетақы|Единый накопительный пенсионный|пенсионн(ого|ых) (счет|накоплен)|зейнетақы шот)/i.test(head) || (typeof isENPF === 'function' && isENPF(lines))){
       IMPV.status = ''; var er = typeof isENPF === 'function' && isENPF(lines) && importENPF(lines); if(er === 'locked'){ render(); return; } if(er){ toast('ЕНПФ үзіндісі жүктелді'); go('pension', '', true); } else { IMPV.status = t('ЕНПФ үзіндісі танылмады'); render(); } return;
     }
     if(typeof isKaspiDebt === 'function' && isKaspiDebt(lines)){ IMPV.status = ''; render(); showKaspiDebt(lines); return; }
