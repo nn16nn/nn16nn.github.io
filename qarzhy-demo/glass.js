@@ -445,7 +445,7 @@ var css3 = `
 /* ========== 9) Домалайтын сандар ========== */
 .od-w{white-space:nowrap;display:inline!important;font-size:inherit!important;color:inherit!important;margin:0!important}
 .od{display:inline-block!important;height:1.2em;overflow:hidden;vertical-align:top;line-height:1.2em;font-size:inherit!important;color:inherit!important;margin:0!important;padding:0!important}
-.od i{display:block;font-style:normal;transition:transform .7s cubic-bezier(.2,.9,.25,1.08);will-change:transform}
+.od i{display:block;font-style:normal;transition:transform .42s cubic-bezier(.2,.9,.3,1)}
 .od i b{display:block;height:1.2em;font-weight:inherit}
 
 /* ========== 10) Мақсат шеңбері (сұйық толқын) ========== */
@@ -502,9 +502,9 @@ function odom(el, from, to){
   el.innerHTML = '<span class="od-w" aria-hidden="true">' + html + '</span>'; el.setAttribute('aria-label', to);
   var cols = el.querySelectorAll('.od i');
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
-    cols.forEach(function(col, k){ col.style.transitionDelay = (k * 25) + 'ms'; col.style.transform = 'translateY(' + (-di[k] * 1.2) + 'em)'; });
+    cols.forEach(function(col, k){ col.style.transitionDelay = (k * 12) + 'ms'; col.style.transform = 'translateY(' + (-di[k] * 1.2) + 'em)'; });
   }); });
-  clearTimeout(el._odT); el._odT = setTimeout(function(){ if(el.isConnected && el.querySelector('.od')) el.textContent = to; }, 1100 + cols.length * 25);
+  clearTimeout(el._odT); el._odT = setTimeout(function(){ if(el.isConnected && el.querySelector('.od')) el.textContent = to; }, 520 + cols.length * 12);
 }
 function lgNums(p){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
@@ -512,11 +512,11 @@ function lgNums(p){
   var els = root.querySelectorAll('.num, #lg-pc, #lg-lim'), n = 0;
   els.forEach(function(el, i){
     if(el.id === 'hero-net' || el.id === 'lg-big' || el.children.length || n > 40) return;
-    var txt = el.textContent, k = p + ':' + i;
+    var txt = el.textContent, hold = el.closest('.row, .tile, .cell, .kv, .card'), lab = hold && hold.querySelector('.mid b, b:not(.num), span');
+    var k = p + ':' + (el.id || (lab && lab !== el ? lab.textContent.slice(0, 40) : '') + ':' + Array.prototype.indexOf.call((hold || root).querySelectorAll('.num'), el));
     if(!/\d/.test(txt)) return;
     var prev = odPrev[k]; odPrev[k] = txt;
-    if(prev === undefined){ n++; odom(el, txt.replace(/\d/g, '0'), txt); }
-    else if(prev !== txt){ n++; odom(el, prev, txt); }
+    if(prev !== undefined && prev !== txt && n < 12){ n++; odom(el, prev, txt); }
   });
 }
 
@@ -849,15 +849,9 @@ accountsExtra = function(){
   h += '<div class="lg-pen-sum"><div class="r1"><span>' + t('Өз жинағыңыз') + ' · ' + fullDate(p.asOf) + '</span><b class="num">' + money(own) + '</b></div>' +
     (thr ? '<div class="thr"><i style="width:0" data-w="' + pc.toFixed(1) + '"></i></div><div class="r2"><span>' + t('Ерте алу шегі') + ' <b>' + moneyShort(thr) + '</b></span><span>' +
       (own >= thr ? t('Алуға болады') + ' <b>' + moneyShort(p.epv || own - thr) + '</b>' : t('Жетпейді') + ' <b>' + moneyShort(thr - own) + '</b>') + '</span></div>' : '') + '</div>';
-  h += '<button class="lg-pen-net toggle" onclick="DB.pref.penNet=!DB.pref.penNet;save();render()"><span>' + t('Таза капиталға қосу') + '<small>' + t('Зейнетақыны негізгі капиталдағы сомаға қосады') + '</small></span><i class="sw' + (DB.pref.penNet ? ' on' : '') + '"></i></button>';
   return h + '</div>';
 };
-var tot0 = totals;
-totals = function(){
-  var r = tot0();
-  if(DB.pref && DB.pref.penNet && DB.pension && DB.pension.bal){ var o = DB.pension.opv || DB.pension.bal; r.pension = o; r.net += o; }
-  return r;
-};
+
 function lgPenAfter(){ var i = document.querySelector('#p-accounts .lg-pen-sum .thr i'); if(i) requestAnimationFrame(function(){ requestAnimationFrame(function(){ i.style.width = i.dataset.w + '%'; }); }); }
 (function(){
   var T = { 'Зейнетақы':['Пенсия','Pension'], 'Жаңарту':['Обновить','Update'], 'Жұмыс беруші (ЖМЗЖ)':['Работодатель (ОПВР)','Employer (OPVR)'], 'Ұлттық банк':['Нацбанк','National Bank'],
@@ -868,6 +862,47 @@ function lgPenAfter(){ var i = document.querySelector('#p-accounts .lg-pen-sum .
   Object.keys(T).forEach(function(k){ if(!I18N[k]) I18N[k] = T[k]; });
 })();
 
+
+/* ЕНПФ үзіндісін жаңартқанда «қатып қалмасын»: pdf.js алдын ала жүктеледі, оқып жатқанда белгі шығады */
+var css8 = `
+.lg-pen.lg-busy{position:relative;pointer-events:none;min-height:60px}
+.lg-pen.lg-busy .row,.lg-pen.lg-busy .lg-pen-sum{opacity:.45;transition:opacity .2s}
+.lg-busy-pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:9px;padding:10px 16px;border-radius:99px;z-index:3;
+  background:#141412;color:#F1EEE6;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 8px 24px -8px rgba(0,0,0,.45)}
+.lg-busy-pill i{width:14px;height:14px;border-radius:50%;border:2px solid var(--lime);border-right-color:transparent;animation:sp .7s linear infinite}
+`;
+var st8 = document.createElement('style'); st8.textContent = css8; document.head.appendChild(st8);
+function lgUnbusy(){ document.querySelectorAll('.lg-busy').forEach(function(b){ b.classList.remove('lg-busy'); var p = b.querySelector('.lg-busy-pill'); if(p) p.remove(); }); }
+var toast1 = toast; toast = function(m, u){ if(!/оқылып жатыр/.test(m)) lgUnbusy(); return toast1(m, u); };
+/* loadScript: жүктеліп жатқан скриптті күтеді (бұрын бірден «дайын» деп қайтаратын) */
+var LS_P = {};
+loadScript = function(url){
+  if(LS_P[url]) return LS_P[url];
+  LS_P[url] = new Promise(function(res, rej){
+    var ex = document.querySelector('script[src="' + url + '"]');
+    if(ex && (ex.dataset.ok || (url === CDN_PDF && window.pdfjsLib) || (/tesseract/.test(url) && window.Tesseract))) return res();
+    var sc = ex || document.createElement('script');
+    sc.addEventListener('load', function(){ sc.dataset.ok = 1; res(); }); sc.addEventListener('error', function(){ delete LS_P[url]; rej(new Error('load')); });
+    if(!ex){ sc.src = url; document.head.appendChild(sc); }
+  });
+  return LS_P[url];
+};
+var pf0 = pensionFile;
+pensionFile = function(){ if(typeof isPro === 'function' && !isPro()){ openPaywall(); return; } return pf0.apply(this, arguments); };
+var pdfWarm = false;
+function warmPDF(){
+  if(typeof isPro === 'function' && !isPro()) return;
+  if(pdfWarm || typeof CDN_PDF === 'undefined') return; pdfWarm = true;
+  var go = function(){ try{ loadScript(CDN_PDF); var l = document.createElement('link'); l.rel = 'prefetch'; l.href = CDN_PDFW; document.head.appendChild(l); }catch(e){} };
+  (window.requestIdleCallback || function(f){ setTimeout(f, 1200); })(go);
+}
+document.addEventListener('change', function(e){
+  if(!e.target || e.target.id !== 'file-pension' || !e.target.files || !e.target.files.length) return;
+  var box = document.querySelector('#p-accounts .lg-pen') || document.querySelector('#p-pension .hero');
+  if(box){ box.classList.add('lg-busy'); var pl = document.createElement('div'); pl.className = 'lg-busy-pill'; pl.innerHTML = '<i></i>' + t('Үзінді оқылып жатыр…'); box.appendChild(pl); }
+  setTimeout(lgUnbusy, 20000);
+}, true);
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);
@@ -876,7 +911,8 @@ renderPage = function(p){
   if(p === 'stats') lgDonut();
   if(p === 'goals' && lgGoalFx){ clearTimeout(window._gcT); window._gcT = setTimeout(lgGoalCoin, 80); }
   lgTidy(p);
-  if(p === 'accounts') lgPenAfter();
+  if(p === 'accounts'){ lgPenAfter(); warmPDF(); }
+  if(p === 'pension') warmPDF();
   lgProgs(p);
   lgNums(p);
 };
