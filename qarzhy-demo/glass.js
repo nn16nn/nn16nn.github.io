@@ -232,26 +232,62 @@ setTheme = function(m){
 };
 
 
-/* ========== 6) Нәтиже: Күн/Апта/Ай/Жыл шыны таңдағыш + лимит сырғытпасы ========== */
+/* ========== 6) Нәтиже: «Шығын» панелі (қара + лайм + көкшіл) және лимит өлшегіші ========== */
 var css2 = `
-.lg-per .big{font-size:40px;font-weight:700;letter-spacing:-.02em;margin:2px 0 0;font-variant-numeric:tabular-nums}
-.lg-per .big small{font-size:15px;color:var(--mute);font-weight:550;margin-left:4px}
-.lg-bars{display:flex;align-items:flex-end;gap:3px;height:64px;margin:14px 0 14px}
-.lg-bars i{flex:1;border-radius:3px;background:var(--sf2);height:6%;transition:height .55s var(--spring),background .3s}
-.lg-bars i.on{background:var(--ink)}
-html.dark .lg-bars i.on{background:var(--lime)}
-.lg-rng{position:relative;height:44px;margin-top:10px;touch-action:none;cursor:pointer}
-.lg-rng .tr{position:absolute;left:0;right:0;top:19px;height:6px;border-radius:9px;background:var(--sf2)}
-.lg-rng .fl{position:absolute;left:0;top:19px;height:6px;border-radius:9px;background:var(--ink);transition:width .4s var(--spring)}
+:root{--lilac:#B6ADF5;--lilac-ink:#3F35B8}
+html.dark{--lilac:#A79DF2;--lilac-ink:#CFC9FF}
+.lgx{background:#141412;color:#F1EEE6;border-radius:var(--r);padding:18px 18px 14px;margin-top:12px;position:relative;overflow:hidden}
+html.dark .lgx{--pbg:#1C1C19;background:#1C1C19;box-shadow:inset 0 0 0 1px #2A2A26}
+.lgx .hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lgx .hd span{font-size:13px;color:#A9A69E}
+.lgx .big{font-size:42px;font-weight:700;letter-spacing:-.035em;line-height:1.05;margin-top:6px;font-variant-numeric:tabular-nums}
+.lgx .big small{font-size:16px;color:#A9A69E;font-weight:550;margin-left:4px;letter-spacing:0}
+.lgx .dl{display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:5px 10px;border-radius:99px;font-size:12.5px;font-weight:600}
+.lgx .dl.lo{background:rgba(210,244,92,.14);color:var(--lime)}
+.lgx .dl.hi{background:rgba(182,173,245,.16);color:var(--lilac)}
+.lgx .dl.no{background:rgba(255,255,255,.07);color:#A9A69E}
+.lgx .dl svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.lgx .empty{font-size:13px;color:#A9A69E;margin-top:10px}
+.lgx .empty button{color:var(--lime);font-weight:600}
+.lgx .gch{position:relative;height:118px;margin:22px 0 0}
+.lgx .gbars{position:absolute;left:0;right:0;top:0;bottom:20px;display:flex;align-items:flex-end;justify-content:space-between}
+.lgx .gbars i{position:relative;flex:1;display:flex;justify-content:center;align-items:flex-end;height:100%}
+.lgx .gbars i b{display:block;width:min(100%,var(--bw,14px));border-radius:99px;background:rgba(210,244,92,.55);height:var(--h,4px);min-height:4px;transition:height .55s var(--spring),background .25s}
+.lgx .gbars i.z b{background:rgba(255,255,255,.09)}
+.lgx .gbars i.mx b{background:var(--lime)}
+.lgx .gax i.now{color:var(--lime);font-weight:700}
+.lgx .gbars i em{position:absolute;bottom:calc(var(--h,4px) + 6px);font-style:normal;font-size:11px;font-weight:650;color:var(--lime);white-space:nowrap;transition:bottom .55s var(--spring)}
+.lgx .gavg{position:absolute;left:0;right:0;border-top:1.5px dashed var(--lilac);opacity:.9;transition:bottom .55s var(--spring)}
+.lgx .gavg span{position:absolute;left:0;top:-18px;padding:1px 6px 1px 0;background:var(--pbg,#141412);font-size:10.5px;font-weight:600;color:var(--lilac)}
+.lgx .gax{position:absolute;left:0;right:0;bottom:0;height:14px;display:flex;justify-content:space-between}
+.lgx .gax i{flex:1;text-align:center;font-style:normal;font-size:10.5px;color:#7E7B73;white-space:nowrap}
+.lgx .seg{background:rgba(255,255,255,.07);margin-top:14px}
+.lgx .seg button{color:#A9A69E}
+.lgx .seg button.on{color:#141412}
+.lgx .seg .thumb{background:var(--lime)!important;box-shadow:none!important}
+.lgx .seg .thumb.lg-on{background:linear-gradient(180deg,rgba(236,255,160,.95),rgba(210,244,92,.6))!important}
+.lgx .seg.has-thumb button.on{color:#141412}
+
+.lgl .hd{display:flex;justify-content:space-between;align-items:baseline}
+.lgl .hd span{font-size:13px;color:var(--mute)}
+.lgl .gw{position:relative;max-width:300px;margin:8px auto 0}
+.lgl svg{display:block;width:100%;height:auto}
+.lgl .tk{stroke:var(--sf2)}
+.lgl .fl{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.lgl .gc{position:absolute;left:0;right:0;bottom:4px;text-align:center}
+.lgl .gc small{display:block;font-size:12.5px;color:var(--mute)}
+.lgl .gc b{display:block;font-size:28px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:2px}
+.lgl .gc b.neg{color:var(--neg)}
+.lgl .sub{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin:12px 2px 0}
+.lgl .sub b{color:var(--ink);font-weight:600}
+.lg-rng{position:relative;height:36px;margin-top:8px;touch-action:none;cursor:pointer}
+.lg-rng .tr{position:absolute;left:0;right:0;top:16px;height:4px;border-radius:9px;background:var(--sf2)}
+.lg-rng .fl{position:absolute;left:0;top:16px;height:4px;border-radius:9px;background:var(--ink)}
 html.dark .lg-rng .fl{background:var(--lime)}
-.lg-rng .fl.over{background:var(--neg)!important}
-.lg-rng .kb{will-change:left,transform;position:absolute;top:8px;width:44px;height:28px;margin-left:-22px;border-radius:99px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.22);transition:left .4s var(--spring),transform .3s var(--spring),background .2s,box-shadow .2s}
-.lg-rng.drag .fl,.lg-rng.drag .kb{transition:transform .3s var(--spring),background .2s,box-shadow .2s}
-.lg-rng.drag .kb{transform:scale(1.45,1.35);background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.3));
-  box-shadow:inset 0 1px 1px #fff,inset 0 0 0 1px rgba(255,255,255,.75),inset 5px 6px 10px -6px #fff,0 8px 18px -6px rgba(0,0,0,.4)}
-.lg-ticks{display:flex;justify-content:space-between;margin-top:2px}
-.lg-ticks i{width:1.5px;height:7px;border-radius:2px;background:var(--line)}
-.lg-ticks i.on{background:var(--ink)}html.dark .lg-ticks i.on{background:var(--lime)}
+.lg-rng .kb{will-change:left,transform;position:absolute;top:6px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18),0 4px 10px -2px rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.04);transition:transform .3s var(--spring),background .2s,box-shadow .2s}
+.lg-rng.drag .kb{transform:scale(1.6,1.45);background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.35));
+  box-shadow:inset 0 1px 1px #fff,inset 0 0 0 1px rgba(255,255,255,.75),0 8px 18px -6px rgba(0,0,0,.4)}
+.lg-rng .lb{position:absolute;left:0;top:-2px;font-size:11px;color:var(--mute)}
 `;
 var st2 = document.createElement('style'); st2.textContent = css2; document.head.appendChild(st2);
 var LGP = 'w', lgLast = null;
@@ -263,68 +299,125 @@ function lgAnchor(){
 function lgLastOut(){ var d = ''; DB.tx.forEach(function(x){ if(x.type === 'out' && x.date > d) d = x.date; }); return d; }
 window.lgJump = function(){ var d = lgLastOut(); if(!d) return; statsMon = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, 1); LGP = 'm'; render(); };
 function iso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+var WDS = { kk:['Жс','Дс','Сс','Ср','Бс','Жм','Сб'], ru:['Вс','Пн','Вт','Ср','Чт','Пт','Сб'], en:['Su','Mo','Tu','We','Th','Fr','Sa'] };
+var MNS = { kk:['Қаң','Ақп','Нау','Сәу','Мам','Мау','Шіл','Там','Қыр','Қаз','Қар','Жел'], ru:['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'], en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] };
+function L(o){ return o[LANG] || o.kk; }
+function lgSum(from, to){ var v = 0; DB.tx.forEach(function(x){ if(x.type === 'out' && x.date){ var k = x.date.slice(0, 10); if(k >= from && k <= to) v += Math.abs(x.amt); } }); return v; }
 function lgData(p){
-  var a = lgAnchor(), out = DB.tx.filter(function(x){ return x.type === 'out'; }), bars = [], tot = 0, i, d;
-  var sumDay = function(s){ var v = 0; out.forEach(function(x){ if(x.date && x.date.slice(0, 10) === s) v += Math.abs(x.amt); }); return v; };
-  if(p === 'd'){ for(i = 13; i >= 0; i--){ d = new Date(a); d.setDate(a.getDate() - i); bars.push(sumDay(iso(d))); } tot = bars[13]; return { bars:bars, tot:tot, hi:[13] }; }
-  if(p === 'w'){ for(i = 6; i >= 0; i--){ d = new Date(a); d.setDate(a.getDate() - i); bars.push(sumDay(iso(d))); } }
-  if(p === 'm'){ var n = new Date(a.getFullYear(), a.getMonth() + 1, 0).getDate(); for(i = 1; i <= n; i++){ d = new Date(a.getFullYear(), a.getMonth(), i); bars.push(sumDay(iso(d))); } }
-  if(p === 'y'){ for(i = 0; i < 12; i++){ var k = a.getFullYear() + '-' + String(i + 1).padStart(2, '0'), v = 0; out.forEach(function(x){ if(x.date && x.date.slice(0, 7) === k) v += Math.abs(x.amt); }); bars.push(v); } }
-  bars.forEach(function(v){ tot += v; });
-  return { bars:bars, tot:tot, hi:null };
+  var a = lgAnchor(), out = DB.tx.filter(function(x){ return x.type === 'out' && x.date; }), bars = [], ax = [], i, d, now = iso(new Date()), nowI = -1;
+  var day = function(s){ var v = 0; out.forEach(function(x){ if(x.date.slice(0, 10) === s) v += Math.abs(x.amt); }); return v; };
+  var shift = function(n){ var x = new Date(a); x.setDate(a.getDate() + n); return x; };
+  var prev = 0, unit = '';
+  if(p === 'd' || p === 'w'){
+    var N = p === 'd' ? 14 : 7;
+    for(i = N - 1; i >= 0; i--){ d = shift(-i); var s = iso(d); bars.push(day(s)); if(s === now) nowI = bars.length - 1;
+      ax.push(p === 'w' ? L(WDS)[d.getDay()] : (i === N - 1 || i === 0 || i === 7 ? d.getDate() + '' : '')); }
+    if(p === 'd'){ var tot = bars[N - 1]; prev = bars[N - 2]; return { bars:bars, ax:ax, tot:tot, prev:prev, now:N - 1, unit:'d', avg:null }; }
+    prev = lgSum(iso(shift(-13)), iso(shift(-7)));
+  }
+  if(p === 'm'){
+    var n = new Date(a.getFullYear(), a.getMonth() + 1, 0).getDate();
+    for(i = 1; i <= n; i++){ d = new Date(a.getFullYear(), a.getMonth(), i); var s2 = iso(d); bars.push(day(s2)); if(s2 === now) nowI = i - 1; ax.push(i === 1 || i % 7 === 1 && i < n - 3 || i === n ? i + '' : ''); }
+    var pm = new Date(a.getFullYear(), a.getMonth() - 1, 1), pe = new Date(a.getFullYear(), a.getMonth(), 0);
+    prev = lgSum(iso(pm), iso(pe));
+  }
+  if(p === 'y'){
+    for(i = 0; i < 12; i++){ var k = a.getFullYear() + '-' + String(i + 1).padStart(2, '0'), v = 0; out.forEach(function(x){ if(x.date.slice(0, 7) === k) v += Math.abs(x.amt); }); bars.push(v); ax.push(L(MNS)[i]); if(now.slice(0, 7) === k) nowI = i; }
+    prev = lgSum((a.getFullYear() - 1) + '-01-01', (a.getFullYear() - 1) + '-12-31');
+  }
+  var t2 = 0, nz = 0; bars.forEach(function(v){ t2 += v; if(v) nz++; });
+  return { bars:bars, ax:ax, tot:t2, prev:prev, now:nowI, unit:p, avg:nz > 1 ? t2 / nz : null };
 }
-function lgCard(){
-  var D = lgData(LGP), mx = Math.max.apply(null, D.bars.concat([1]));
-  var h = '<div class="card lg-per"><span class="muted" style="font-size:13px">' + t('Шығын') + '</span>' +
+var PWORD = { d:['кешегіден','чем вчера','vs yesterday'], w:['алдыңғы аптадан','чем на прошлой неделе','vs last week'], m:['өткен айдан','чем в прошлом месяце','vs last month'], y:['өткен жылдан','чем в прошлом году','vs last year'] };
+function pw(p){ var r = PWORD[p]; return LANG === 'ru' ? r[1] : LANG === 'en' ? r[2] : r[0]; }
+function lgPanel(old){
+  var D = lgData(LGP), mx = Math.max.apply(null, D.bars.concat([1])), H = 96, N = D.bars.length;
+  var bw = N <= 7 ? 22 : N <= 14 ? 14 : N <= 12 ? 16 : 7;
+  if(N === 12) bw = 16;
+  var mi = D.tot ? D.bars.indexOf(mx) : -1;
+  var delta = '';
+  if(D.tot && D.prev){
+    var pc = Math.round((D.tot - D.prev) / D.prev * 100);
+    var up = '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>', dn = '<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+    delta = pc === 0 ? '<span class="dl no">' + pw(LGP) + ' ' + t('өзгеріс жоқ') + '</span>' :
+      '<span class="dl ' + (pc < 0 ? 'lo' : 'hi') + '">' + (pc < 0 ? dn : up) + Math.abs(pc) + '% ' + (pc < 0 ? t('аз') : t('көп')) + ', ' + pw(LGP) + '</span>';
+  }
+  var empty = '';
+  if(!D.tot){ var ld = lgLastOut(); empty = '<div class="empty">' + t('Бұл кезеңде шығын жоқ.') + (ld ? ' <button onclick="lgJump()">' + t('Соңғы шығынға өту') + '</button>' : '') + '</div>'; }
+  var hOf = function(v){ return v ? Math.max(8, v / mx * H) : 4; };
+  var bars = D.bars.map(function(v, i){
+    var h0 = old && old[i] != null ? old[i] : 4;
+    return '<i class="' + (v ? '' : 'z') + (i === mi ? ' mx' : '') + '" data-h="' + hOf(v).toFixed(1) + '" style="--h:' + h0 + 'px">' +
+      '<b></b>' + (i === mi ? '<em>' + moneyShort(v) + '</em>' : '') + '</i>';
+  }).join('');
+  var avg = D.avg ? '<div class="gavg" data-b="' + (20 + D.avg / mx * H).toFixed(1) + '" style="bottom:20px"><span>' + t('орташа') + ' ' + moneyShort(D.avg) + '</span></div>' : '';
+  return '<div class="lgx" id="lgx" style="--bw:' + bw + 'px">' +
+    '<div class="hd"><span>' + t('Шығын') + '</span></div>' +
     '<div class="big num" id="lg-big" data-v="' + D.tot + '">' + nf(lgLast == null ? D.tot : lgLast) + '<small>' + S() + '</small></div>' +
-    (D.tot ? '' : (function(){ var d = lgLastOut(); return '<div class="muted" style="font-size:12.5px;margin-top:2px">' + t('Бұл кезеңде шығын жоқ') + (d ? ' · <button style="color:var(--ink);font-weight:600;text-decoration:underline" onclick="lgJump()">' + t('Соңғы шығын') + ': ' + fullDate(d.slice(0, 10)) + '</button>' : '') + '</div>'; })()) + '<div class="lg-bars">' + D.bars.map(function(v, i){ return '<i class="' + (v && (!D.hi || D.hi.indexOf(i) >= 0) ? 'on' : '') + '" style="height:' + Math.max(6, v / mx * 100).toFixed(1) + '%"></i>'; }).join('') + '</div>' +
+    delta + empty +
+    '<div class="gch"><div class="gbars">' + bars + '</div>' + avg + '<div class="gax">' + D.ax.map(function(x, i){ return '<i' + (i === D.now ? ' class="now"' : '') + '>' + x + '</i>'; }).join('') + '</div></div>' +
     '<div class="seg">' + [['d', 'Күн'], ['w', 'Апта'], ['m', 'Ай'], ['y', 'Жыл']].map(function(x){
       return '<button class="' + (LGP === x[0] ? 'on' : '') + '" onclick="lgSetP(\'' + x[0] + '\')">' + t(x[1]) + '</button>'; }).join('') + '</div></div>';
-  var lim = (DB.pref && DB.pref.monthLimit) || 400000, a = lgAnchor(), k = a.getFullYear() + '-' + String(a.getMonth() + 1).padStart(2, '0'), sp = 0;
-  DB.tx.forEach(function(x){ if(x.type === 'out' && x.date.slice(0, 7) === k) sp += x.amt; });
-  var pc = Math.round(sp / lim * 100);
-  h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="muted" style="font-size:13px">' + t('Айлық лимит') + '</span><b class="num" id="lg-lim">' + money(lim) + '</b></div>' +
-    '<div class="big num" style="font-size:34px;font-weight:700;margin-top:4px" id="lg-pc">' + pc + '%</div>' +
-    '<span class="muted" style="font-size:12.5px">' + t('жұмсалды') + ' ' + money(sp) + '</span>' +
-    '<div class="lg-rng" id="lg-rng" data-sp="' + sp + '"><i class="tr"></i><i class="fl' + (pc > 100 ? ' over' : '') + '"></i><b class="kb"></b></div>' +
-    '<div class="lg-ticks">' + Array.apply(null, Array(25)).map(function(_, i){ return '<i class="' + (i / 24 <= (lim - 50000) / 950000 ? 'on' : '') + '"></i>'; }).join('') + '</div></div>';
-  return h;
 }
-window.lgSetP = function(p){
-  var e = $('lg-big'); if(!e){ LGP = p; return render(); }
-  var from = +e.dataset.v; LGP = p;
-  var D = lgData(p), mx = Math.max.apply(null, D.bars.concat([1])), box = e.parentNode.querySelector('.lg-bars');
-  if(!D.tot !== !from){ lgLast = from; return render(); }
-  var bs = box.children;
-  while(bs.length < D.bars.length) box.appendChild(document.createElement('i'));
-  while(bs.length > D.bars.length) box.removeChild(box.lastChild);
-  requestAnimationFrame(function(){
-    D.bars.forEach(function(v, i){ var b = bs[i]; b.style.height = Math.max(6, v / mx * 100).toFixed(1) + '%'; b.className = v && (!D.hi || D.hi.indexOf(i) >= 0) ? 'on' : ''; });
-  });
-  e.dataset.v = D.tot; var t0 = performance.now(), to = D.tot;
-  (function step(n){ var k = Math.min(1, (n - t0) / 450), q = 1 - Math.pow(1 - k, 3); e.firstChild.nodeValue = nf(from + (to - from) * q); if(k < 1) requestAnimationFrame(step); })(t0);
-  e.parentNode.querySelectorAll('.seg button').forEach(function(b, i){ b.classList.toggle('on', ['d','w','m','y'][i] === p); });
-  buzzL();
-};
-function lgAfter(){
+function lgSpentMonth(){ var a = lgAnchor(), k = a.getFullYear() + '-' + String(a.getMonth() + 1).padStart(2, '0'), sp = 0; DB.tx.forEach(function(x){ if(x.type === 'out' && x.date && x.date.slice(0, 7) === k) sp += Math.abs(x.amt); }); return sp; }
+var ARC = Math.PI * 86;
+function lgGauge(sp, lim){
+  var f = Math.min(1, sp / lim), over = sp > lim, col = over ? 'var(--neg)' : f >= .8 ? 'var(--lilac)' : 'var(--lime)';
+  return { dash:(f * ARC).toFixed(1) + ' ' + ARC.toFixed(1), col:col, over:over };
+}
+function lgLimit(){
+  var lim = (DB.pref && DB.pref.monthLimit) || 400000, sp = lgSpentMonth(), g = lgGauge(sp, lim);
+  return '<div class="card lgl" id="lgl" data-sp="' + sp + '">' +
+    '<div class="hd"><span>' + t('Айлық лимит') + '</span></div>' +
+    '<div class="gw"><svg viewBox="0 0 200 108"><path class="tk" d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke-width="14" stroke-linecap="round"/>' +
+    '<path class="fl" id="lg-arc" d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke-width="14" stroke-linecap="round" style="stroke:' + g.col + ';stroke-dasharray:0 ' + ARC.toFixed(1) + '" data-d="' + g.dash + '"/></svg>' +
+    '<div class="gc"><small id="lg-gl">' + (g.over ? t('Лимиттен асты') : t('Қалды')) + '</small><b class="' + (g.over ? 'neg' : '') + '" id="lg-gv">' + money(Math.abs(lim - sp)) + '</b></div></div>' +
+    '<div class="sub"><span>' + t('Жұмсалды') + ' <b>' + money(sp) + '</b></span><span>' + t('Лимит') + ' <b id="lg-lim">' + money(lim) + '</b></span></div>' +
+    '<div class="lg-rng" id="lg-rng"><i class="tr"></i><i class="fl"></i><b class="kb"></b></div></div>';
+}
+function lgAnimPanel(){
+  var p = $('lgx'); if(!p) return;
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){
+    p.querySelectorAll('.gbars i').forEach(function(i){ i.style.setProperty('--h', i.dataset.h + 'px'); });
+    var av = p.querySelector('.gavg'); if(av) av.style.bottom = av.dataset.b + 'px';
+  }); });
   var e = $('lg-big');
   if(e){
     var to = +e.dataset.v, from = lgLast == null ? to : lgLast, t0 = performance.now();
-    (function step(n){ var k = Math.min(1, (n - t0) / 600), q = 1 - Math.pow(1 - k, 3); e.firstChild.nodeValue = nf(from + (to - from) * q); if(k < 1) requestAnimationFrame(step); })(t0);
+    (function step(n){ var k = Math.min(1, (n - t0) / 550), q = 1 - Math.pow(1 - k, 3); e.firstChild.nodeValue = nf(from + (to - from) * q); if(k < 1) requestAnimationFrame(step); })(t0);
     lgLast = null;
   }
+  enhanceSegs(p, 'lgx');
+}
+window.lgSetP = function(p){
+  var old = $('lgx'); if(!old){ LGP = p; return render(); }
+  var e = $('lg-big'); lgLast = e ? +e.dataset.v : null; LGP = p;
+  var hs = []; old.querySelectorAll('.gbars i').forEach(function(i){ hs.push(parseFloat(i.style.getPropertyValue('--h')) || 4); });
+  var tmp = document.createElement('div'); tmp.innerHTML = lgPanel(hs);
+  var nw = tmp.firstChild; old.parentNode.replaceChild(nw, old);
+  lgAnimPanel(); buzzL();
+};
+function lgAfter(){
+  lgAnimPanel();
+  var c = $('lgl'); if(!c) return;
+  var arc = $('lg-arc'); requestAnimationFrame(function(){ requestAnimationFrame(function(){ arc.style.strokeDasharray = arc.dataset.d; }); });
   var r = $('lg-rng'); if(!r || r._b) return; r._b = 1;
-  var kb = r.querySelector('.kb'), fl = r.querySelector('.fl'), sp = +r.dataset.sp, s = null;
+  var kb = r.querySelector('.kb'), fl = r.querySelector('.fl'), sp = +c.dataset.sp, s = null;
   var lim = (DB.pref && DB.pref.monthLimit) || 400000;
   var pos = function(v){ var f = (v - 50000) / 950000; kb.style.left = (f * 100) + '%'; fl.style.width = (f * 100) + '%'; };
   pos(lim);
+  var paint = function(){
+    var g = lgGauge(sp, lim);
+    arc.style.strokeDasharray = g.dash; arc.style.stroke = g.col;
+    $('lg-gl').textContent = g.over ? t('Лимиттен асты') : t('Қалды');
+    var gv = $('lg-gv'); gv.textContent = money(Math.abs(lim - sp)); gv.className = g.over ? 'neg' : '';
+    $('lg-lim').textContent = money(lim);
+  };
   var upd = function(cx){
     var b = r.getBoundingClientRect(), f = Math.max(0, Math.min(1, (cx - b.left) / b.width)), v = Math.round((50000 + f * 950000) / 10000) * 10000;
-    if(v !== lim){ lim = v; buzzL(); }
-    pos(lim); $('lg-lim').textContent = money(lim); var pc = Math.round(sp / lim * 100); $('lg-pc').textContent = pc + '%';
-    fl.classList.toggle('over', pc > 100);
-    var dx = s ? cx - s.lx : 0; if(s) s.lx = cx; kb.style.transform = 'scale(' + (1.45 + Math.min(.4, Math.abs(dx) / 25)) + ',' + (1.35 - Math.min(.2, Math.abs(dx) / 50)) + ')';
-    r.parentNode.querySelectorAll('.lg-ticks i').forEach(function(t, i){ t.classList.toggle('on', i / 24 <= (lim - 50000) / 950000); });
+    if(v !== lim){ lim = v; buzzL(); paint(); }
+    pos(lim);
+    var dx = s ? cx - s.lx : 0; if(s) s.lx = cx; kb.style.transform = 'scale(' + (1.6 + Math.min(.4, Math.abs(dx) / 25)) + ',' + (1.45 - Math.min(.2, Math.abs(dx) / 50)) + ')';
   };
   r.addEventListener('pointerdown', function(e){ s = { lx:e.clientX }; r.classList.add('drag'); try{ r.setPointerCapture(e.pointerId); }catch(_){} upd(e.clientX); });
   r.addEventListener('pointermove', function(e){ if(s) upd(e.clientX); });
@@ -333,12 +426,11 @@ function lgAfter(){
 }
 var ps0 = PAGES.stats;
 PAGES.stats = function(){
-  var h = ps0(), i = h.indexOf('<div class="card">');
-  return i < 0 ? h + lgCard() : h.slice(0, i) + lgCard() + h.slice(i);
+  var h = ps0(), i = h.indexOf('<div class="card">'), add = lgPanel(null) + lgLimit();
+  return i < 0 ? h + add : h.slice(0, i) + add + h.slice(i);
 };
 var rp0 = renderPage;
 renderPage = function(p){ rp0(p); if(p === 'stats') lgAfter(); };
-
 
 /* ========== 8) Операцияны сырғытқанда шыны белгі ========== */
 var css3 = `
@@ -457,10 +549,17 @@ BANKS.forEach(function(b){ if(b[0] === 'Қолма-қол') b[5] = 'banks/cash.s
 var css4 = `
 .lg-today .ci{background:#141412!important;color:var(--lime)!important}
 .lg-today .ci svg.i{color:var(--lime)!important}
-.lg-today .prog{background:color-mix(in srgb,var(--lime) 28%,var(--sf2))}
-.lg-today .prog i{background:linear-gradient(90deg,#9BD62B,var(--lime))!important;min-width:6px}
+.lg-today .prog{position:relative;height:8px;overflow:visible;background:var(--sf2)}
+.lg-today .prog i{background:var(--ink)!important;border-radius:9px}
+html.dark .lg-today .prog i{background:var(--lime)!important}
+.lg-today .prog .pace{position:absolute;top:-4px;width:3px;height:16px;border-radius:3px;background:var(--lilac);box-shadow:0 0 0 2px var(--sf);margin-left:-1.5px}
+.lg-today .lgt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lg-today .lgt em{font-style:normal;font-size:12px;color:var(--lilac-ink);font-weight:600;white-space:nowrap}
+.lg-today .lgk{display:flex;gap:14px;margin-top:8px;font-size:11.5px;color:var(--mute)}
+.lg-today .lgk i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:5px;vertical-align:0}
 .lg-today .prog i[style*="var(--neg)"]{background:var(--neg)!important}
-.tile .ti,.tile .ti[style]{background:#141412!important;color:var(--lime)!important;box-shadow:none!important;width:40px;height:40px;border-radius:14px}
+.tile .ti,.tile .ti[style]{background:#141412!important;color:var(--lime)!important;box-shadow:none!important;width:36px;height:36px;border-radius:12px}
+.tile .ti svg.i{width:19px;height:19px}
 .tile .ti svg.i{color:var(--lime)!important;stroke:var(--lime)!important}
 html.dark .tile .ti{background:#0A0A09!important;box-shadow:inset 0 0 0 1px #2A2A26!important}
 `;
@@ -468,7 +567,19 @@ var st4 = document.createElement('style'); st4.textContent = css4; document.head
 function lgHome(){
   var root = $('p-home'); if(!root) return;
   var lbl = t('Бүгін жұмсауға болады');
-  root.querySelectorAll('.card').forEach(function(c){ var s = c.querySelector('.muted'); if(s && s.textContent === lbl) c.classList.add('lg-today'); });
+  root.querySelectorAll('.card').forEach(function(c){
+    var s = c.querySelector('.muted'); if(!s || s.textContent !== lbl || c._lgt) return; c._lgt = 1; c.classList.add('lg-today');
+    var now = new Date(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), left = dim - now.getDate() + 1;
+    var row = document.createElement('div'); row.className = 'lgt'; s.parentNode.insertBefore(row, s); row.appendChild(s);
+    var em = document.createElement('em'); em.textContent = left + ' ' + t('күн қалды'); row.appendChild(em);
+    var pr = c.querySelector('.prog'); if(pr){
+      var fi = pr.querySelector('i'); if(fi && parseFloat(fi.style.width) === 0) fi.style.display = 'none';
+      var pc = document.createElement('i'); pc.className = 'pace'; pc.style.left = ((now.getDate() - .5) / dim * 100).toFixed(1) + '%'; pr.appendChild(pc);
+      var k = document.createElement('div'); k.className = 'lgk';
+      k.innerHTML = '<span><i style="background:var(--ink)"></i>' + t('жұмсалды') + '</span><span><i style="background:var(--lilac)"></i>' + t('бүгінгі жоспар') + '</span>';
+      pr.parentNode.appendChild(k);
+    }
+  });
 }
 
 var rp1 = renderPage;
@@ -516,7 +627,7 @@ show = function(){
 };
 
 /* аудармалар */
-if(typeof I18N !== 'undefined'){ I18N['Оңға сырғыт'] = ['Потяни вправо','Slide right']; I18N['Дайын'] = ['Готово','Done']; I18N['Күн']=['День','Day']; I18N['Апта']=I18N['Апта']||['Неделя','Week']; I18N['Ай']=I18N['Ай']||['Месяц','Month']; I18N['Жыл']=I18N['Жыл']||['Год','Year']; I18N['Бұл кезеңде шығын жоқ']=['За этот период расходов нет','No spending in this period']; I18N['Соңғы шығын']=['Последний расход','Last expense']; I18N['Айлық лимит']=['Месячный лимит','Monthly limit']; I18N['жұмсалды']=['потрачено','spent']; }
+if(typeof I18N !== 'undefined'){ I18N['Оңға сырғыт'] = ['Потяни вправо','Slide right']; I18N['Дайын'] = ['Готово','Done']; I18N['Күн']=['День','Day']; I18N['Апта']=I18N['Апта']||['Неделя','Week']; I18N['Ай']=I18N['Ай']||['Месяц','Month']; I18N['Жыл']=I18N['Жыл']||['Год','Year']; I18N['Бұл кезеңде шығын жоқ.']=['За этот период расходов нет.','No spending in this period.']; I18N['Соңғы шығынға өту']=['К последнему расходу','Go to last expense']; I18N['өзгеріс жоқ']=['без изменений','no change']; I18N['аз']=['меньше','less']; I18N['көп']=['больше','more']; I18N['орташа']=['в среднем','avg']; I18N['Лимиттен асты']=['Сверх лимита','Over limit']; I18N['Қалды']=['Осталось','Left']; I18N['Жұмсалды']=['Потрачено','Spent']; I18N['Лимит']=['Лимит','Limit']; I18N['күн қалды']=['дн. осталось','days left']; I18N['бүгінгі жоспар']=['план на сегодня','plan to date']; I18N['Бұл кезеңде шығын жоқ']=['За этот период расходов нет','No spending in this period']; I18N['Соңғы шығын']=['Последний расход','Last expense']; I18N['Айлық лимит']=['Месячный лимит','Monthly limit']; I18N['жұмсалды']=['потрачено','spent']; }
 
 /* бет қайта сызылғанда линзаларды қосу */
 setTimeout(function(){ try{ render(); drawDock(); }catch(e){} }, 0);
