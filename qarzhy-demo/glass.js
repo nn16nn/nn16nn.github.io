@@ -385,6 +385,18 @@ function lgLimit(){
 }
 function lgAnimPanel(){
   var p = $('lgx'); if(!p) return;
+  p.querySelectorAll('.gbars i').forEach(function(b, i){
+    b.style.cursor = 'pointer';
+    b.addEventListener('click', function(){
+      var a = lgAnchor();
+      if(LGP === 'y'){ statsMon = new Date(a.getFullYear(), i, 1); LGP = 'm'; render(); return; }
+      var d;
+      if(LGP === 'm') d = new Date(a.getFullYear(), a.getMonth(), i + 1);
+      else { var N = LGP === 'd' ? 14 : 7; d = new Date(a); d.setDate(a.getDate() - (N - 1 - i)); }
+      if(b.classList.contains('z')) return;
+      opsF = { type:'out', acc:'', q:'', cat:'', mon:'', day:iso(d) }; go('ops');
+    });
+  });
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
     p.querySelectorAll('.gbars i').forEach(function(i){ i.style.setProperty('--h', i.dataset.h + 'px'); });
     var av = p.querySelector('.gavg'); if(av) av.style.bottom = av.dataset.b + 'px';
@@ -620,6 +632,9 @@ function byText(root, sel, txt){ return Array.prototype.filter.call(root.querySe
 function lgTidy(p){
   var r = $('p-' + p); if(!r) return;
   if(p === 'stats'){
+    /* «Шығын күнтізбесі» — «Шығын» панеліндегі «Ай» қайталайды; «Капитал тарихы» — басты беттегі тренд қайталайды */
+    byText(r, '.card h2', t('Шығын күнтізбесі')).forEach(function(h){ h.closest('.card').remove(); });
+    byText(r, '.card h2', t('Капитал тарихы')).forEach(function(h){ h.closest('.card').remove(); });
     /* «Соңғы 6 ай» — «Шығын» панеліндегі «Жыл» қайталайды */
     byText(r, '.card h2', t('Соңғы 6 ай')).forEach(function(h){ h.closest('.card').remove(); });
     /* «Айлық шығын жоспары» — лимит өлшегіші қайталайды */
@@ -654,7 +669,7 @@ window.openBackup = function(){
     linkRow('upload', t('Файлдан қайтару'), t('Бұрын сақталған файлды ашу'), "closeSheet();$('file-backup').click()") +
     linkRow('history', t('Автокөшірмелер'), t('Соңғы 7 күн, өзі жасалады'), 'closeSheet();setTimeout(openSnaps,250)') + '</div>');
 };
-I18N['Сақтық көшірме'] = ['Резервная копия','Backup']; I18N['Сақтау, қайтару, автокөшірмелер'] = ['Сохранить, восстановить, автокопии','Save, restore, auto-backups'];
+I18N['Сізге'] = ['Вам должны','Owed to you']; I18N['Сізден'] = ['Вы должны','You owe']; I18N['Сақтық көшірме'] = ['Резервная копия','Backup']; I18N['Сақтау, қайтару, автокөшірмелер'] = ['Сохранить, восстановить, автокопии','Save, restore, auto-backups'];
 I18N['Деректер тек осы телефонда. Файлды Drive-қа немесе поштаға сақтап қойыңыз.'] = ['Данные только на этом телефоне. Сохраните файл в Drive или на почту.','Data lives only on this phone. Save a file to Drive or email.'];
 I18N['Файлға сақтау'] = ['Сохранить в файл','Save to file']; I18N['Drive, пошта немесе Telegram'] = ['Drive, почта или Telegram','Drive, email or Telegram'];
 I18N['Файлдан қайтару'] = ['Восстановить из файла','Restore from file']; I18N['Бұрын сақталған файлды ашу'] = ['Открыть сохранённый файл','Open a saved file']; I18N['Соңғы 7 күн, өзі жасалады'] = ['Последние 7 дней, автоматически','Last 7 days, automatic'];

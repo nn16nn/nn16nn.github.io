@@ -501,7 +501,7 @@ PAGES.home = function(){
   h += warn;
   h += '<div class="grid2">' +
     tile('target', t('Мақсаттар'), DB.goals.length ? moneyShort(gSaved) + (gTarget ? ' · ' + Math.round(gSaved / gTarget * 100) + '%' : '') : t('Әлі жоқ'), "go('goals')") +
-    tile('people', t('Қарыздар'), (dt.lent || dt.owed) ? '↗ ' + moneyShort(dt.lent) + '  ↙ ' + moneyShort(dt.owed) : t('Қарыз жоқ'), "go('debts')") +
+    tile('people', t('Қарыздар'), (dt.lent || dt.owed) ? [dt.lent ? t('Сізге') + ' ' + moneyShort(dt.lent) : '', dt.owed ? t('Сізден') + ' ' + moneyShort(dt.owed) : ''].filter(Boolean).join(', ') : t('Қарыз жоқ'), "go('debts')") +
     tile('repeat', t('Тұрақты төлемдер'), DB.recur.length ? (rc.unpaid > 0 ? t('Қалды') + ' ' + moneyShort(rc.unpaid) : t('Барлығы төленді')) : t('Әлі жоқ'), "go('recur')") +
     tile('calc', t('Есептегіш'), t('Несие · Депозит · Салық'), "go('calc')") +
   '</div>';
