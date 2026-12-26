@@ -255,15 +255,21 @@ html.dark .lg-rng .fl{background:var(--lime)}
 `;
 var st2 = document.createElement('style'); st2.textContent = css2; document.head.appendChild(st2);
 var LGP = 'w', lgLast = null;
-function lgAnchor(){ return new Date(); }
+function lgAnchor(){
+  var now = new Date(), m = (typeof statsMon !== 'undefined' && statsMon) ? statsMon : now;
+  if(m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth()) return now;
+  return new Date(m.getFullYear(), m.getMonth() + 1, 0, 12);
+}
+function lgLastOut(){ var d = ''; DB.tx.forEach(function(x){ if(x.type === 'out' && x.date > d) d = x.date; }); return d; }
+window.lgJump = function(){ var d = lgLastOut(); if(!d) return; statsMon = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, 1); LGP = 'm'; render(); };
 function iso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function lgData(p){
   var a = lgAnchor(), out = DB.tx.filter(function(x){ return x.type === 'out'; }), bars = [], tot = 0, i, d;
-  var sumDay = function(s){ var v = 0; out.forEach(function(x){ if(x.date === s) v += x.amt; }); return v; };
+  var sumDay = function(s){ var v = 0; out.forEach(function(x){ if(x.date && x.date.slice(0, 10) === s) v += Math.abs(x.amt); }); return v; };
   if(p === 'd'){ for(i = 13; i >= 0; i--){ d = new Date(a); d.setDate(a.getDate() - i); bars.push(sumDay(iso(d))); } tot = bars[13]; return { bars:bars, tot:tot, hi:[13] }; }
   if(p === 'w'){ for(i = 6; i >= 0; i--){ d = new Date(a); d.setDate(a.getDate() - i); bars.push(sumDay(iso(d))); } }
   if(p === 'm'){ var n = new Date(a.getFullYear(), a.getMonth() + 1, 0).getDate(); for(i = 1; i <= n; i++){ d = new Date(a.getFullYear(), a.getMonth(), i); bars.push(sumDay(iso(d))); } }
-  if(p === 'y'){ for(i = 0; i < 12; i++){ var k = a.getFullYear() + '-' + String(i + 1).padStart(2, '0'), v = 0; out.forEach(function(x){ if(x.date.slice(0, 7) === k) v += x.amt; }); bars.push(v); } }
+  if(p === 'y'){ for(i = 0; i < 12; i++){ var k = a.getFullYear() + '-' + String(i + 1).padStart(2, '0'), v = 0; out.forEach(function(x){ if(x.date && x.date.slice(0, 7) === k) v += Math.abs(x.amt); }); bars.push(v); } }
   bars.forEach(function(v){ tot += v; });
   return { bars:bars, tot:tot, hi:null };
 }
@@ -271,7 +277,7 @@ function lgCard(){
   var D = lgData(LGP), mx = Math.max.apply(null, D.bars.concat([1]));
   var h = '<div class="card lg-per"><span class="muted" style="font-size:13px">' + t('Шығын') + '</span>' +
     '<div class="big num" id="lg-big" data-v="' + D.tot + '">' + nf(lgLast == null ? D.tot : lgLast) + '<small>' + S() + '</small></div>' +
-    '<div class="lg-bars">' + D.bars.map(function(v, i){ return '<i class="' + (v && (!D.hi || D.hi.indexOf(i) >= 0) ? 'on' : '') + '" style="height:' + Math.max(6, v / mx * 100).toFixed(1) + '%"></i>'; }).join('') + '</div>' +
+    (D.tot ? '' : (function(){ var d = lgLastOut(); return '<div class="muted" style="font-size:12.5px;margin-top:2px">' + t('Бұл кезеңде шығын жоқ') + (d ? ' · <button style="color:var(--ink);font-weight:600;text-decoration:underline" onclick="lgJump()">' + t('Соңғы шығын') + ': ' + fullDate(d.slice(0, 10)) + '</button>' : '') + '</div>'; })()) + '<div class="lg-bars">' + D.bars.map(function(v, i){ return '<i class="' + (v && (!D.hi || D.hi.indexOf(i) >= 0) ? 'on' : '') + '" style="height:' + Math.max(6, v / mx * 100).toFixed(1) + '%"></i>'; }).join('') + '</div>' +
     '<div class="seg">' + [['d', 'Күн'], ['w', 'Апта'], ['m', 'Ай'], ['y', 'Жыл']].map(function(x){
       return '<button class="' + (LGP === x[0] ? 'on' : '') + '" onclick="lgSetP(\'' + x[0] + '\')">' + t(x[1]) + '</button>'; }).join('') + '</div></div>';
   var lim = (DB.pref && DB.pref.monthLimit) || 400000, a = lgAnchor(), k = a.getFullYear() + '-' + String(a.getMonth() + 1).padStart(2, '0'), sp = 0;
@@ -288,6 +294,7 @@ window.lgSetP = function(p){
   var e = $('lg-big'); if(!e){ LGP = p; return render(); }
   var from = +e.dataset.v; LGP = p;
   var D = lgData(p), mx = Math.max.apply(null, D.bars.concat([1])), box = e.parentNode.querySelector('.lg-bars');
+  if(!D.tot !== !from){ lgLast = from; return render(); }
   var bs = box.children;
   while(bs.length < D.bars.length) box.appendChild(document.createElement('i'));
   while(bs.length > D.bars.length) box.removeChild(box.lastChild);
@@ -453,12 +460,9 @@ var css4 = `
 .lg-today .prog{background:color-mix(in srgb,var(--lime) 28%,var(--sf2))}
 .lg-today .prog i{background:linear-gradient(90deg,#9BD62B,var(--lime))!important;min-width:6px}
 .lg-today .prog i[style*="var(--neg)"]{background:var(--neg)!important}
-.tile{position:relative;overflow:hidden;isolation:isolate}
-.tile::before{content:"";position:absolute;z-index:-1;width:130px;height:130px;right:-46px;top:-50px;border-radius:50%;
-  background:var(--lime);filter:blur(38px);opacity:.6;pointer-events:none}
-.tile::after{content:"";position:absolute;z-index:-1;width:90px;height:90px;left:-30px;bottom:-40px;border-radius:50%;
-  background:#9BD62B;filter:blur(36px);opacity:.25;pointer-events:none}
-html.dark .tile::before{opacity:.22}html.dark .tile::after{opacity:.12}
+.tile .ti,.tile .ti[style]{background:#141412!important;color:var(--lime)!important;box-shadow:none!important;width:40px;height:40px;border-radius:14px}
+.tile .ti svg.i{color:var(--lime)!important;stroke:var(--lime)!important}
+html.dark .tile .ti{background:#0A0A09!important;box-shadow:inset 0 0 0 1px #2A2A26!important}
 `;
 var st4 = document.createElement('style'); st4.textContent = css4; document.head.appendChild(st4);
 function lgHome(){
@@ -512,7 +516,7 @@ show = function(){
 };
 
 /* аудармалар */
-if(typeof I18N !== 'undefined'){ I18N['Оңға сырғыт'] = ['Потяни вправо','Slide right']; I18N['Дайын'] = ['Готово','Done']; I18N['Күн']=['День','Day']; I18N['Апта']=I18N['Апта']||['Неделя','Week']; I18N['Ай']=I18N['Ай']||['Месяц','Month']; I18N['Жыл']=I18N['Жыл']||['Год','Year']; I18N['Айлық лимит']=['Месячный лимит','Monthly limit']; I18N['жұмсалды']=['потрачено','spent']; }
+if(typeof I18N !== 'undefined'){ I18N['Оңға сырғыт'] = ['Потяни вправо','Slide right']; I18N['Дайын'] = ['Готово','Done']; I18N['Күн']=['День','Day']; I18N['Апта']=I18N['Апта']||['Неделя','Week']; I18N['Ай']=I18N['Ай']||['Месяц','Month']; I18N['Жыл']=I18N['Жыл']||['Год','Year']; I18N['Бұл кезеңде шығын жоқ']=['За этот период расходов нет','No spending in this period']; I18N['Соңғы шығын']=['Последний расход','Last expense']; I18N['Айлық лимит']=['Месячный лимит','Monthly limit']; I18N['жұмсалды']=['потрачено','spent']; }
 
 /* бет қайта сызылғанда линзаларды қосу */
 setTimeout(function(){ try{ render(); drawDock(); }catch(e){} }, 0);
