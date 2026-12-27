@@ -1562,6 +1562,44 @@ window.vParse = function(s){
 };
 })();
 
+
+/* ========== 24) Дауыс: пернетақтаның микрофоны (Яндекс пернетақтасы — қазақшаны жақсы таниды) ========== */
+var css15 = `
+.v-kb{margin:4px 0 14px;padding:14px;border-radius:18px;background:#141412;color:#F1EEE6}
+.v-kb b{display:flex;align-items:center;gap:8px;font-size:14.5px}
+.v-kb b svg.i{color:var(--lime);width:18px;height:18px}
+.v-kb small{display:block;color:#A9A69E;font-size:12.5px;line-height:1.4;margin:4px 0 10px}
+.v-kb textarea{width:100%;min-height:58px;border:0;border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;resize:none;background:#26261F;color:#F1EEE6;outline:none;box-shadow:inset 0 0 0 1.5px #3A3A33}
+.v-kb textarea:focus{box-shadow:inset 0 0 0 2px var(--lime)}
+.v-kb .vk-st{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12.5px;color:#A9A69E;min-height:18px}
+.v-kb .vk-st i{display:block;height:3px;border-radius:3px;background:var(--lime);width:0}
+.v-kb .vk-st i.run{transition:width 1.4s linear;width:60px}
+`;
+var st15 = document.createElement('style'); st15.textContent = css15; document.head.appendChild(st15);
+(function(){ var T = { 'Пернетақтаның микрофонымен айтыңыз':['Скажите через микрофон клавиатуры','Use your keyboard\'s microphone'],
+  'Мына өрісті басыңыз да, пернетақтадағы 🎤 батырмасын басып айтыңыз. Яндекс пернетақтасы қазақшаны ең дәл таниды.':['Нажмите на поле и затем 🎤 на клавиатуре. Яндекс Клавиатура лучше всего понимает казахский.','Tap the field, then the 🎤 on your keyboard. Yandex Keyboard recognises Kazakh best.'],
+  'Айтып болған соң өзі жазылады':['После паузы запишется само','Saves itself after a pause'], 'Немесе мына үлкен батырма':['Или большая кнопка','Or the big button'] };
+  Object.keys(T).forEach(function(k){ if(!I18N[k]) I18N[k] = T[k]; }); })();
+var dv0 = drawVoice;
+drawVoice = function(){
+  dv0();
+  var body = $('sheet-body'); if(!body || body.querySelector('.v-kb')) return;
+  var segs = body.querySelectorAll('.seg'), after = segs[segs.length - 1]; if(!after) return;
+  after.insertAdjacentHTML('afterend', '<div class="v-kb"><b>' + ic('mic') + t('Пернетақтаның микрофонымен айтыңыз') + '</b><small>' + t('Мына өрісті басыңыз да, пернетақтадағы 🎤 батырмасын басып айтыңыз. Яндекс пернетақтасы қазақшаны ең дәл таниды.') + '</small>' +
+    '<textarea id="v-kb" rows="2" enterkeyhint="done" placeholder="Такси екі мың үш жүз"></textarea><div class="vk-st"><span id="v-kb-st">' + t('Айтып болған соң өзі жазылады') + '</span><i id="v-kb-bar"></i></div></div>' +
+    '<p class="muted" style="text-align:center;font-size:12.5px;margin:0 0 -6px">' + t('Немесе мына үлкен батырма') + '</p>');
+  var ta = $('v-kb'), bar = $('v-kb-bar'), tm = null, last = '';
+  var go2 = function(){ var v = ta.value.trim(); if(!v || v === last) return; last = v; if(!(vAmount(v) > 0)){ $('v-kb-st').textContent = t('Соманы естімедім — жазыңыз'); return; } vHeard(v); };
+  ta.addEventListener('input', function(){
+    clearTimeout(tm); bar.classList.remove('run'); bar.offsetWidth;
+    if(!ta.value.trim()) return;
+    bar.classList.add('run'); tm = setTimeout(go2, 1500);
+  });
+  ta.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); clearTimeout(tm); go2(); } });
+  var old = $('v-txt'); if(old){ var lb = old.closest('label'); if(lb) lb.remove(); }
+  if(!V.listening) setTimeout(function(){ try{ ta.focus(); }catch(_){} }, 350);
+};
+
 var rp1 = renderPage;
 renderPage = function(p){
   rp1(p);
